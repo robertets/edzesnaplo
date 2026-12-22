@@ -12,12 +12,12 @@ export const fold = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036
 
 /* ---------- Napi cél ---------- */
 const GOAL_FACTOR = { recomp: 0.85, cut: 0.8, bulk: 1.08, keep: 1 };
-export function targets(p) {
+export function targets(p, adj = 0) {
   const m = p.height / 100;
   const bmi = p.weight / (m * m);
   // Mifflin–St Jeor
   const bmr = 10 * p.weight + 6.25 * p.height - 5 * p.age + (p.sex === 'm' ? 5 : -161);
-  const tdee = bmr * p.activity;
+  const tdee = bmr * p.activity + adj;
   let factor = GOAL_FACTOR[p.goal] ?? 1;
   let note = '';
   if (factor < 1 && p.age < 18) { factor = 1; note = '18 év alatt az app nem ad kalóriadeficitet. Fogyáshoz kérj orvosi vagy dietetikusi tanácsot.'; }
@@ -168,4 +168,59 @@ export function trend(weights) {
     const win = weights.filter(x => { const d = (t - Date.parse(x.date)) / 864e5; return d >= 0 && d < 7; });
     return { ...w, avg: win.reduce((s, x) => s + x.kg, 0) / win.length };
   });
+}
+
+/* ---------- Bemelegítés ---------- */
+const GROUP = { squat: 'láb', hinge: 'láb', lunge: 'láb', hpush: 'nyomás', vpush: 'nyomás', hpull: 'húzás', vpull: 'húzás' };
+/* before: az edzésben előtte lévő gyakorlatok. Ha azok már bemelegítették az izmot, egy sorozat elég. */
+export function warmup(ex, w, before = []) {
+  if (ex.eq === 'bw' || ex.iso || !COMPOUND.has(ex.slot) || !(w > 0)) return [];
+  const warm = before.some(b => GROUP[b.slot] === GROUP[ex.slot] && b.eq !== 'bw' && !b.iso);
+  const step = ex.eq === 'db' ? 1 : 2.5;
+  const at = (pct, r) => ({ w: Math.round(w * pct / step) * step, r });
+  let sets;
+  if (ex.eq === 'bb') sets = warm ? [at(0.7, 5)] : [{ w: 20, r: 10 }, at(0.58, 6), at(0.82, 3)];
+  else sets = warm ? [at(0.7, 5)] : [at(0.5, 10), at(0.75, 5)];
+  const min = ex.eq === 'bb' ? 20 : step;
+  // Csak a munkasúlynál könnyebb, egymás után növekvő sorozatok maradnak
+  return sets.filter(s => s.w >= min && s.w < w).filter((s, i, a) => i === 0 || s.w > a[i - 1].w);
+}
+
+/* ---------- Kalóriacél pontosítása ---------- */
+const KCAL_PER_KG = 7700, DAY = 864e5;
+export const NEED = { span: 14, weights: 8, meals: 10, cover: 0.75 };
+/* A naplózott bevitelből és a testsúly trendjéből becsli a valódi napi felhasználást.
+   Minél zajosabb a mérés, annál kevésbé tér el az eddigi becsléstől. */
+export function calibrate(profile, meals, weights, adj = 0, today = dayKey()) {
+  const end = Date.parse(today), inWin = d => { const x = (end - Date.parse(d)) / DAY; return x >= 0 && x <= 28; };
+  const ws = weights.filter(w => inWin(w.date)).sort((a, b) => a.date.localeCompare(b.date));
+  const byDay = {};
+  meals.forEach(m => { if (inWin(m.date) && m.date !== today) byDay[m.date] = (byDay[m.date] || 0) + m.k * m.g / 100; });
+  const first = ws[0]?.date, last = ws.at(-1)?.date;
+  const span = ws.length ? Math.round((Date.parse(last) - Date.parse(first)) / DAY) : 0;
+  // 800 kcal alatti nap szinte biztosan hiányos napló
+  const days = Object.entries(byDay).filter(([d, k]) => k >= 800 && d >= first && d <= last).map(([, k]) => k);
+  const total = Object.values(byDay).filter(k => k >= 800).length;
+  const progress = { span, weights: ws.length, meals: ws.length ? days.length : total };
+  if (profile.age < 18) return { state: 'off' };
+  if (span < NEED.span || ws.length < NEED.weights || days.length < NEED.meals || days.length < span * NEED.cover)
+    return { state: 'wait', progress: { ...progress, needMeals: Math.max(NEED.meals, Math.ceil(span * NEED.cover)) } };
+
+  const xs = ws.map(w => (Date.parse(w.date) - Date.parse(first)) / DAY), n = ws.length;
+  const mx = xs.reduce((a, b) => a + b) / n, my = ws.reduce((a, w) => a + w.kg, 0) / n;
+  const sxx = xs.reduce((a, x) => a + (x - mx) ** 2, 0);
+  const slope = xs.reduce((a, x, i) => a + (x - mx) * (ws[i].kg - my), 0) / sxx;
+  const sd = Math.max(0.3, Math.sqrt(xs.reduce((a, x, i) => a + (ws[i].kg - my - slope * (x - mx)) ** 2, 0) / (n - 2)));
+  const se = KCAL_PER_KG * sd / Math.sqrt(sxx);
+  const intake = days.reduce((a, b) => a + b) / days.length;
+  const now = targets(profile, adj);
+  const trust = 250 ** 2 / (250 ** 2 + se ** 2);
+  const diff = intake - slope * KCAL_PER_KG - now.tdee;
+  let delta = clamp(trust * diff, -250, 250);
+  const bmi = profile.weight / (profile.height / 100) ** 2;
+  if (bmi < 20) delta = Math.max(0, delta);
+  delta = Math.round(delta / 10) * 10;
+  const next = targets(profile, adj + delta);
+  return { // Csak akkor javaslunk, ha az eltérés egyértelműen nagyobb a mérési zajnál
+    state: Math.abs(next.kcal - now.kcal) >= 70 && Math.abs(diff) > 1.8 * se ? 'suggest' : 'ok', delta, now: now.kcal, next: next.kcal, perWeek: slope * 7, intake: Math.round(intake), span };
 }

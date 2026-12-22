@@ -1,11 +1,12 @@
 import { EXERCISES, MUSCLES } from './data.js';
 import * as L from './logic.js';
 import { TIPS } from './tips.js';
+import { awake, isAwake, beepIn, cancelBeep } from './rest.js';
 import { figure } from './figures.js';
 import { analyzePhoto, listModels, shrink, searchProducts, byBarcode } from './api.js';
 
 const KEY = 'edzesnaplo-v1', KEY_AI = 'edzesnaplo-gemini';
-const fresh = () => ({ profile: null, swaps: {}, off: {}, meals: [], own: [], weights: [], history: [], active: null });
+const fresh = () => ({ profile: null, swaps: {}, off: {}, adj: { kcal: 0, at: 0 }, sound: true, meals: [], own: [], weights: [], history: [], active: null });
 let S = load();
 let ai = JSON.parse(localStorage.getItem(KEY_AI) || 'null') || { key: '', model: 'gemini-3.5-flash-lite' };
 const ui = { tab: 'today', day: null, date: L.dayKey(), q: '', results: null, draft: null, meal: null, busy: '', err: '', photo: null, models: null, paste: false };
@@ -36,6 +37,7 @@ function toast(msg) {
 }
 
 const plan = () => L.buildPlan(S.profile, S.swaps, S.off);
+const goal = () => L.targets(S.profile, S.adj.kcal);
 function nextDay() {
   const last = S.history.at(-1);
   return last ? (last.day + 1) % S.profile.days : 0;
@@ -51,7 +53,36 @@ function render(keepScroll = true) {
   $('#main').innerHTML = { today: vToday, food: vFood, train: vTrain, progress: vProgress, settings: vSettings }[tab]();
   document.querySelectorAll('#nav button').forEach(b => b.toggleAttribute('aria-current', b.dataset.tab === tab));
   if (tab === 'progress') wireChart();
+  awake(!!S.active && tab === 'train' && ui.day === null).then(() => {
+    if ($('#awake')) $('#awake').textContent = isAwake() ? 'Amíg ez a lap nyitva van, a képernyő nem alszik el.' : 'A telefon most nem engedi ébren tartani a képernyőt. Kapcsold ki az energiatakarékos módot.';
+  });
   scrollTo(0, keepScroll ? y : 0);
+}
+
+const cal = () => L.calibrate(S.profile, S.meals, S.weights, S.adj.kcal);
+const signed = n => `${n > 0 ? '+' : n < 0 ? '−' : ''}${kg(Math.abs(n))}`;
+function calCard() {
+  if (Date.now() - S.adj.at < 14 * 864e5) return '';
+  const c = cal();
+  if (c.state !== 'suggest') return '';
+  const pace = Math.round(c.perWeek * 100) / 100;
+  return `<section class="card"><h2>Pontosítsuk a kalóriacélod?</h2>
+    <p>Az elmúlt ${c.span} napban átlag ${r0(c.intake)} kcal-t naplóztál, a súlyod heti ${signed(pace)} kg-mal változott. Ez alapján ${c.next > c.now ? 'többet' : 'kevesebbet'} használsz fel, mint a képlet becsülte.</p>
+    <p><b>Új napi cél: ${r0(c.next)} kcal</b> <span class="muted">(most ${r0(c.now)})</span></p>
+    <div class="two"><button class="btn ghost" data-act="calno">Most nem</button><button class="btn" data-act="calyes">Elfogadom</button></div></section>`;
+}
+function calStatus() {
+  const c = cal();
+  if (c.state === 'off') return '';
+  let t;
+  if (c.state === 'wait') {
+    const p = c.progress, row = (l, v, n) => `<li><span>${l}</span><span>${Math.min(v, n)} / ${n}</span></li>`;
+    t = `<p>Ha elég adat gyűlt össze az elmúlt 4 hétből, az app a tényleges súlyváltozásodhoz igazítja a kalóriacélt.</p>
+      <ul class="list">${row('Eltelt nap az első és az utolsó mérés között', p.span, L.NEED.span)}${row('Testsúlymérés', p.weights, L.NEED.weights)}${row('Teljesen naplózott nap', p.meals, p.needMeals)}</ul>
+      <p class="muted">Reggel, evés előtt mérd magad, és írj be mindent, amit eszel. A 800 kcal alatti napokat hiányosnak veszem.</p>`;
+  } else if (c.state === 'ok') t = '<p>A naplód és a súlyváltozásod alapján nincs egyértelmű eltérés, ezért nem javaslok módosítást.</p>';
+  else t = `<p>${Date.now() - S.adj.at < 14 * 864e5 ? 'Nemrég döntöttél a célodról. Két hét után újra megnézem.' : 'Van egy javaslatom, a Ma lapon találod.'}</p>`;
+  return `<section class="card"><h2>Kalóriacél pontosítása</h2>${t}${S.adj.kcal ? `<p>Jelenlegi korrekció: ${signed(S.adj.kcal)} kcal naponta a képlethez képest.</p><button class="link" data-act="calreset">Korrekció törlése</button>` : ''}</section>`;
 }
 
 function meter(label, val, goal, cls) {
@@ -60,7 +91,7 @@ function meter(label, val, goal, cls) {
 }
 
 function vToday() {
-  const t = L.targets(S.profile), day = S.meals.filter(m => m.date === ui.date), s = L.sum(day);
+  const t = goal(), day = S.meals.filter(m => m.date === ui.date), s = L.sum(day);
   const left = t.kcal - s.k, isToday = ui.date === L.dayKey();
   const d = plan()[S.active?.day ?? nextDay()];
   const w = S.weights.find(x => x.date === ui.date);
@@ -75,6 +106,7 @@ function vToday() {
     ${meter('Fehérje', s.p, t.protein, 'p')}${meter('Szénhidrát', s.c, t.carbs, 'c')}${meter('Zsír', s.f, t.fat, 'f')}
     <button class="btn wide" data-act="tab" data-tab="food">Étel hozzáadása</button>
   </section>
+  ${isToday ? calCard() : ''}
   ${isToday ? `<section class="card split"><div><h2>${S.active ? 'Folyamatban' : 'Következő edzés'}</h2>
     <p>${d.name}<br><span class="muted">${d.items.length} gyakorlat, kb. ${S.profile.minutes} perc</span></p></div>
     <button class="btn" data-act="${S.active ? 'resume' : 'start'}" data-day="${nextDay()}">${S.active ? 'Folytatás' : 'Indítás'}</button></section>` : ''}
@@ -199,10 +231,14 @@ const okToLose = x => !x.sets.some(s => s.done) || confirm('Ennél a gyakorlatn�
 
 function vWorkout() {
   const a = S.active;
-  return `<h1>${esc(a.name)}</h1>${a.ex.map((x, i) => {
+  return `<h1>${esc(a.name)}</h1>
+  <label class="tick"><input type="checkbox" data-sound ${S.sound ? 'checked' : ''}>Hangjelzés a pihenő végén</label>
+  <p class="muted" id="awake">&nbsp;</p>
+  ${a.ex.map((x, i) => {
     const ex = exById(x.id), sc = L.scheme(ex), bw = ex.eq === 'bw';
     return `<section class="card ex"><h2>${ex.name}</h2>${figure(ex, 'wide')}${facts(ex)}${ex.cue ? `<p>${ex.cue}</p>` : ''}<p class="muted">${sc.sets} × ${sc.lo}–${sc.hi} ${unit(ex)}${ex.eq === 'db' ? ', súly kézisúlyzónként' : ''}</p>
     <p class="hint">${esc(x.note)}</p>
+    <div data-warmbox="${i}">${warmBox(i)}</div>
     ${x.sets.map((s, j) => `<div class="set ${s.done ? 'done' : ''} ${bw ? 'bw' : ''}"><span>${j + 1}.</span>
       ${bw ? '' : `<span class="suffix"><input inputmode="decimal" value="${s.w ?? ''}" data-set="${i},${j},w" aria-label="${j + 1}. sorozat súlya"><em>kg</em></span>`}
       <span class="suffix"><input inputmode="numeric" value="${s.r ?? ''}" data-set="${i},${j},r" aria-label="${j + 1}. sorozat, ${ex.secs ? 'másodperc' : 'ismétlés'}"><em>${unit(ex)}</em></span>
@@ -213,6 +249,18 @@ function vWorkout() {
   }).join('')}
   ${a.off?.length ? `<section class="card">${removedList(a.off.map((x, i) => ({ ex: exById(x.id), attrs: `data-i="${i}"` })))}</section>` : ''}
   <div class="two"><button class="btn ghost" data-act="abort">Elvetés</button><button class="btn" data-act="finish">Edzés befejezése</button></div>`;
+}
+function warmBox(i) {
+  const x = S.active.ex[i], ex = exById(x.id);
+  if (x.sets.some(s => s.done)) return '';
+  const before = S.active.ex.slice(0, i).map(y => exById(y.id));
+  if (!L.warmup(ex, 100, before).length) return '';
+  const list = L.warmup(ex, x.sets[0].w, before);
+  if (!list.length) return x.sets[0].w ? '' : '<p class="muted">Írd be a munkasúlyt, és kiszámolom a bemelegítő sorozatokat.</p>';
+  return `<div class="warm"><h3>Bemelegítés</h3>${list.map((s, j) => {
+    const p = ex.eq === 'bb' ? L.plates(s.w) : null;
+    return `<button data-act="warm" data-i="${i}" data-j="${j}" aria-pressed="${!!x.warm?.[j]}"><span><b>${p && !p.out.length ? 'Üres rúd' : `${kg(s.w)} kg`} × ${s.r}</b>${p?.out.length ? `<small>oldalanként ${p.out.map(kg).join(' + ')} kg</small>` : ''}</span><i>✓</i></button>`;
+  }).join('')}<p class="muted">Ezek könnyűek, köztük elég fél–egy perc pihenő. A naplóba nem számítanak bele.</p></div>`;
 }
 function barbell(w) {
   if (!w) return '';
@@ -228,7 +276,7 @@ function start(day) {
   save(); ui.tab = 'train'; ui.day = null; render(false);
 }
 function startRest(sec) {
-  rest = { end: Date.now() + sec * 1000 }; tick();
+  rest = { end: Date.now() + sec * 1000 }; if (S.sound) beepIn(sec); tick();
 }
 function tick() {
   const el = $('#rest');
@@ -257,6 +305,7 @@ function vProgress() {
     ${all.length > 1 ? chart(all) : `<p class="muted">${all.length ? 'Még egy mérés kell a grafikonhoz.' : 'Rögzítsd a testsúlyodat a Ma lapon, és itt látod majd a változást.'}</p>`}
     ${all.length ? `<details><summary>Mérések táblázatban</summary><table><thead><tr><th>Nap</th><th>Mért</th><th>Átlag</th></tr></thead><tbody>${[...all].reverse().map(x => `<tr><td>${x.date}</td><td>${kg(x.kg)} kg</td><td>${kg(Math.round(x.avg * 10) / 10)} kg</td></tr>`).join('')}</tbody></table></details>` : ''}
   </section>
+  ${calStatus()}
   <section class="card"><h2>Edzések</h2><p>${week} edzés az elmúlt 7 napban, a terved heti ${S.profile.days}.</p>
     ${S.history.length ? `<ul class="list">${S.history.slice(-10).reverse().map(h => `<li><span>${esc(h.name)}<small>${esc(fmtDate(L.dayKey(new Date(h.at))))}</small></span><span>${h.ex.reduce((n, x) => n + x.sets.length, 0)} sorozat</span></li>`).join('')}</ul>` : '<p class="muted">Az első befejezett edzésed itt jelenik meg.</p>'}</section>
   ${Object.keys(best).length ? `<section class="card"><h2>Legnagyobb súlyok</h2><ul class="list">${Object.entries(best).map(([id, s]) => `<li><span>${exById(id)?.name ?? esc(id)}</span><span>${kg(s.w)} kg × ${s.r}</span></li>`).join('')}</ul></section>` : ''}`;
@@ -300,7 +349,7 @@ function vSettings() {
   const p = S.profile || { sex: '', age: '', height: '', weight: '', activity: 1.375, goal: 'recomp', days: 3, minutes: 60, equipment: 'gym', avoid: [] };
   const sel = (n, l, o) => `<label>${l}<select name="${n}" required>${o.map(([v, t]) => `<option value="${v}" ${String(p[n]) === String(v) ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`;
   const inp = (n, l, u) => `<label>${l}<span class="suffix"><input name="${n}" inputmode="decimal" required value="${p[n]}"><em>${u}</em></span></label>`;
-  const t = S.profile && L.targets(S.profile);
+  const t = S.profile && goal();
   return `<h1>${S.profile ? 'Beállítások' : 'Kezdjük az alapokkal'}</h1>
   ${S.profile ? '' : '<p>Ezekből számolom a napi kalóriacélt és az edzéstervet. Minden adat ezen az eszközön marad.</p>'}
   <form class="card grid" data-form="profile">
@@ -314,7 +363,7 @@ function vSettings() {
     <fieldset class="full"><legend>Mit kíméljünk?</legend>${[['knee', 'Térd'], ['back', 'Derék'], ['shoulder', 'Váll'], ['wrist', 'Csukló']].map(([v, l]) => `<label class="tick"><input type="checkbox" name="avoid" value="${v}" ${p.avoid.includes(v) ? 'checked' : ''}>${l}</label>`).join('')}
       <p class="muted">Az app ezeknél kihagyja a jobban terhelő gyakorlatokat. Friss sérülésnél kérdezz meg orvost vagy gyógytornászt.</p></fieldset>
     <button class="btn full">${S.profile ? 'Mentés' : 'Terv elkészítése'}</button>
-    ${t ? `<p class="full muted">Becsült napi felhasználás: ${r0(t.tdee)} kcal. Cél: ${r0(t.kcal)} kcal. ${t.note} Ha 2–3 hét után a súlyod nem a várt irányba megy, a becslést módosítani kell.</p>` : ''}
+    ${t ? `<p class="full muted">Becsült napi felhasználás: ${r0(t.tdee)} kcal. Cél: ${r0(t.kcal)} kcal. ${t.note} Elég napló és mérés után az app javaslatot tesz a cél pontosítására.</p>` : ''}
   </form>
   ${S.profile ? `<form class="card" data-form="ai"><h2>Fotós felismerés</h2>
     <p>Hozz létre kulcsot a <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studióban</a>, és illeszd be ide. Számlázást ne kapcsolj be hozzá, így az ingyenes keretet használja.</p>
@@ -343,6 +392,9 @@ const actions = {
     S.meals.push(...ui.draft.map(({ low, ...f }) => ({ ...f, id: crypto.randomUUID?.() ?? String(Math.random()), date: ui.date, meal: ui.meal })));
     save(); ui.draft = null; ui.q = ''; ui.results = null; ui.paste = false; ui.tab = 'today'; render(false); toast('Étel elmentve.');
   },
+  calyes: () => { const c = cal(); S.adj = { kcal: S.adj.kcal + c.delta, at: Date.now() }; save(); render(); toast(`Az új napi célod ${r0(goal().kcal)} kcal.`); },
+  calno: () => { S.adj.at = Date.now(); save(); render(); toast('Rendben, két hét múlva újra megnézem.'); },
+  calreset: () => { S.adj = { kcal: 0, at: 0 }; save(); render(); toast('A korrekció törölve.'); },
   day: d => { ui.day = +d.i; render(); },
   pause: (d, el) => el.classList.toggle('paused'),
   zoom: d => {
@@ -378,17 +430,18 @@ const actions = {
     s.done = !s.done; save(); render();
     if (s.done) startRest(L.scheme(ex).rest);
   },
+  warm: d => { const x = S.active.ex[+d.i]; (x.warm ??= [])[+d.j] = !x.warm[+d.j]; save(); $(`[data-warmbox="${d.i}"]`).innerHTML = warmBox(+d.i); $(`[data-act=warm][data-i="${d.i}"][data-j="${d.j}"]`)?.focus({ preventScroll: true }); },
   addset: d => { const x = S.active.ex[+d.i]; x.sets.push({ ...x.sets.at(-1), done: false }); save(); render(); },
   finish: () => {
     const a = S.active, ex = a.ex.map(x => ({ id: x.id, sets: x.sets.filter(s => s.done).map(({ w, r }) => ({ w, r })) })).filter(x => x.sets.length);
     if (!ex.length) return toast('Még nincs kipipált sorozat.');
     const open = a.ex.some(x => x.sets.some(s => !s.done));
     if (open && !confirm('Van még kipipálatlan sorozat. Így is befejezed?')) return;
-    S.history.push({ day: a.day, name: a.name, at: Date.now(), ex }); S.active = null; rest = null; tick(); save();
+    S.history.push({ day: a.day, name: a.name, at: Date.now(), ex }); S.active = null; rest = null; cancelBeep(); tick(); save();
     ui.tab = 'progress'; render(false); toast('Edzés elmentve.');
   },
-  abort: () => { if (!confirm('Elveted ezt az edzést? A beírt sorozatok elvesznek.')) return; S.active = null; rest = null; tick(); save(); render(false); },
-  skiprest: () => { rest = null; tick(); },
+  abort: () => { if (!confirm('Elveted ezt az edzést? A beírt sorozatok elvesznek.')) return; S.active = null; rest = null; cancelBeep(); tick(); save(); render(false); },
+  skiprest: () => { rest = null; cancelBeep(); tick(); },
   models: async (_, el) => {
     const f = el.closest('form'), key = f.key.value.trim();
     if (!key) return toast('Előbb illeszd be a kulcsot.');
@@ -421,6 +474,8 @@ const forms = {
     const first = !S.profile;
     if (!first && S.profile.days !== p.days) { S.swaps = {}; S.off = {}; }
     if (first || S.profile.weight !== p.weight) S.weights = [...S.weights.filter(x => x.date !== L.dayKey()), { date: L.dayKey(), kg: p.weight }];
+    // Ha a képlet alapadatai változnak, a korábbi korrekció már nem érvényes
+    if (!first && ['sex', 'age', 'height', 'activity'].some(k => S.profile[k] !== p[k])) S.adj = { kcal: 0, at: 0 };
     S.profile = p; save(); ui.tab = first ? 'today' : 'settings'; render(!first); toast(first ? 'Kész a terved.' : 'Beállítások elmentve.');
   },
   ai: f => { ai = { key: f.key.value.trim(), model: f.model.value.trim() }; localStorage.setItem(KEY_AI, JSON.stringify(ai)); toast('Elmentve.'); },
@@ -454,12 +509,14 @@ document.addEventListener('input', e => {
     // A beírt súly a hátralévő sorozatokra is érvényes
     if (k === 'w') sets.forEach((s, n) => { if (n > j && !s.done) { s.w = v; $(`[data-set="${i},${n},w"]`).value = t.value; } });
     const bar = $(`[data-bar="${i}"]`); if (bar && k === 'w') bar.innerHTML = barbell(v);
+    if (k === 'w' && +j === 0) $(`[data-warmbox="${i}"]`).innerHTML = warmBox(+i);
     save();
   } else if (t.dataset.q !== undefined) { ui.q = t.value; ui.results = null; $('#hits').innerHTML = hits(); }
 });
 document.addEventListener('change', async e => {
   const t = e.target;
   if (t.dataset.meal !== undefined) ui.meal = t.value;
+  if (t.dataset.sound !== undefined) { S.sound = t.checked; save(); if (!S.sound) cancelBeep(); else beepIn(rest ? Math.max(0, (rest.end - Date.now()) / 1000) : 0); }
   if (t.dataset.photo !== undefined && t.files[0]) {
     const file = t.files[0]; ui.busy = 'photo'; ui.err = ''; ui.photo = null; render();
     let items;
