@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://generativelanguage.googleapis.com https://world.openfoodfacts.org https://search.openfoodfacts.org; object-src 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#eef1f0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101413" media="(prefers-color-scheme: dark)">
+<title>Edzésnapló</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><span>Edzésnapló</span><button id="gear" data-act="tab" data-tab="settings" hidden>Beállítások</button></header>
+<main id="main"></main>
+<div id="rest" hidden><span>Pihenő <b id="resttime"></b></span><button data-act="skiprest">Kihagyás</button></div>
+<div id="toast" role="status"></div>
+<nav id="nav" hidden>
+  <button data-act="tab" data-tab="today">Ma</button>
+  <button data-act="tab" data-tab="food">Étel</button>
+  <button data-act="tab" data-tab="train">Edzés</button>
+  <button data-act="tab" data-tab="progress">Haladás</button>
+</nav>
+<script type="module" src="app.js"></script>
+</body>
+</html>
