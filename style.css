@@ -132,6 +132,28 @@ dt { color: var(--mut); } dd { margin: 0; }
 .warm i { font-style: normal; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 8px; color: var(--mut); box-shadow: inset 0 0 0 1.5px var(--line); }
 .warm [aria-pressed=true] i { background: var(--act); color: var(--on); box-shadow: none; }
 
+.week { display: flex; gap: 6px; margin: 8px 0; }
+.week i { flex: 1; height: 12px; border-radius: 6px; background: var(--track); }
+.week .on { background: var(--act); }
+.slim { padding: 0; min-height: 44px; margin: -10px 0; white-space: nowrap; }
+.badges { list-style: none; margin: 0; padding: 0; }
+.badges li { display: flex; align-items: center; gap: 12px; padding: 8px 0; }
+.badges div { flex: 1; }
+/* Bemelegítés, nyújtás, tervkészítő */
+.moves p { margin: 4px 0 0; }
+.moves .noimg { grid-template-columns: 1fr; }
+.moves .tools { align-items: center; }
+.moves .check { margin-left: auto; }
+.fig.still img { animation: none; }
+.picks { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 12px; }
+.picks button { min-height: 44px; padding: 0 14px; border-radius: 8px; box-shadow: inset 0 0 0 1.5px var(--line); }
+.picks [aria-pressed=true] { background: var(--act); color: var(--on); font-weight: 600; box-shadow: none; }
+.bday { margin: 0; padding: 12px 0 0; border: 0; border-top: 1px solid var(--line); }
+/* Jelvény: súlytárcsa, középen a furattal */
+.plate { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; border: 2px dashed var(--line); color: var(--mut); font: 600 13px var(--num); }
+.plate.got { border: 5px solid var(--act); background: var(--act); color: var(--on); box-shadow: inset 0 0 0 1.5px var(--on); }
+.qr { display: block; width: min(100%, 320px); margin: 12px auto 0; border-radius: 8px; }
+
 /* Tárcsák: versenyszínek, a méret a súlyt követi */
 .bar { display: flex; align-items: center; gap: 2px; height: 84px; margin-top: 12px; }
 .sleeve { width: 56px; height: 8px; background: #8b9391; border-radius: 4px 0 0 4px; }
@@ -162,3 +184,5 @@ nav [aria-current] { color: var(--act); font-weight: 600; border-color: var(--ac
 #toast { position: fixed; left: 50%; translate: -50%; bottom: calc(130px + env(safe-area-inset-bottom)); width: max-content; max-width: calc(100% - 32px); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 8px; opacity: 0; pointer-events: none; transition: opacity .15s; }
 #toast.on { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { #toast { transition: none; } }
+.moves .check { width: 56px; }
+.moves .check[aria-pressed=true] { background: var(--act); color: var(--on); box-shadow: none; }

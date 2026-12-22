@@ -6,4 +6,4 @@ Helyi futtatás: `python -m http.server 8765`
 
 Bolti termékadatok: [Open Food Facts](https://world.openfoodfacts.org) (ODbL).
 
-Gyakorlatképek: [Everkinetic](https://github.com/everkinetic/data), CC BY-SA 4.0, részletek: [img/LICENSE.md](img/LICENSE.md).
+Gyakorlatképek: [Everkinetic](https://github.com/everkinetic/data), és három rajz a [wger](https://wger.de) közösségtől, CC BY-SA 4.0, részletek: [img/LICENSE.md](img/LICENSE.md).

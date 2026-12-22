@@ -154,3 +154,16 @@ export const SPLITS = {
   5: [['Felsőtest', UPPER], ['Alsótest', LOWER], ['Nyomó nap', PUSH], ['Húzó nap', PULL], ['Láb', LOWER]],
   6: [['Nyomó nap A', PUSH], ['Húzó nap A', PULL], ['Láb A', LOWER], ['Nyomó nap B', PUSH], ['Húzó nap B', PULL], ['Láb B', LOWER]]
 };
+
+/* Választható testrészek: melyik mozgásmintákból épüljön a nap, fontossági sorrendben */
+export const AREAS = {
+  quad: { name: 'Comb elöl', slots: ['squat', 'quad', 'lunge', 'squat'] },
+  glute: { name: 'Far, comb hátul', slots: ['hinge', 'ham', 'ham', 'hinge'] },
+  chest: { name: 'Mell', slots: ['hpush', 'hpush', 'hpush', 'hpush'] },
+  back: { name: 'Hát', slots: ['vpull', 'hpull', 'vpull', 'hpull'] },
+  delts: { name: 'Váll', slots: ['vpush', 'delt', 'delt'] },
+  tri: { name: 'Tricepsz', slots: ['triceps', 'triceps', 'triceps'] },
+  bi: { name: 'Bicepsz', slots: ['biceps', 'biceps', 'biceps'] },
+  calf: { name: 'Vádli', slots: ['calf', 'calf'] },
+  core: { name: 'Has, törzs', slots: ['core', 'core', 'core'] }
+};

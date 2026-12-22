@@ -1,5 +1,5 @@
 // Tiszta számítások, felület nélkül.
-import { FOODS, EXERCISES, COMPOUND, SPLITS } from './data.js';
+import { FOODS, EXERCISES, COMPOUND, SPLITS, AREAS } from './data.js';
 
 export const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 export const num = v => {
@@ -59,7 +59,81 @@ export function candidates(slot, p) {
   return loaded.length && slot !== 'core' && slot !== 'calf' ? loaded : ok;
 }
 
-export function buildPlan(p, swaps = {}, off = {}) {
+/* Átvett terv: a megadott gyakorlatok, de ami nem illik az eszközökhöz vagy a kímélendő területekhez, helyettesítve */
+function buildCustom(p, swaps, off, custom) {
+  return custom.days.map(([name, ids], d) => {
+    const used = new Set(), items = [];
+    ids.forEach((id, i) => {
+      const orig = EXERCISES.find(e => e.id === id), key = `${d}:${i}`;
+      if (!orig) return;
+      const all = fits(orig.slot, p), free = e => !used.has(e.id);
+      const ex = all.find(e => e.id === swaps[key] && free(e)) || all.find(e => e.id === id && free(e))
+        || candidates(orig.slot, p).find(e => free(e) && !ids.includes(e.id));
+      if (!ex) return;
+      used.add(ex.id);
+      items.push({ key, ex, ...scheme(ex), off: !!off[key], replaced: !swaps[key] && ex.id !== id ? orig.name : '' });
+    });
+    return { name, items: items.filter(x => !x.off), removed: items.filter(x => x.off) };
+  });
+}
+
+/* ---------- Saját felosztás testrészek szerint ---------- */
+const ORDER = Object.keys(AREAS), LEGS = ['quad', 'glute', 'calf', 'core'], SMALL = ['tri', 'bi', 'calf', 'core'];
+export const areaOf = slot => ORDER.find(a => AREAS[a].slots.includes(slot));
+export const minutesOf = (n, p) => n <= COUNT[p.minutes] ? p.minutes : n * 10;
+
+/* A kiválasztott testrészek szétosztása a napokra */
+export function distribute(areas, days, minutes) {
+  const sel = ORDER.filter(a => areas.includes(a)), only = g => sel.filter(a => g.includes(a));
+  if (days <= 3) {
+    // Teljes test: a nagy izmok minden nap, a kicsik felváltva, hogy beleférjen az időbe
+    const big = sel.filter(a => !SMALL.includes(a)), small = only(SMALL), room = Math.max(COUNT[minutes], big.length);
+    return Array.from({ length: days }, (_, d) => {
+      const s = small.filter((_, i) => i % days === d % days);
+      small.forEach((_, i) => { const a = small[(d + i) % small.length]; if (big.length + s.length < room && !s.includes(a)) s.push(a); });
+      if (!big.length && !s.length) s.push(small[d % small.length]);
+      return ORDER.filter(a => big.includes(a) || s.includes(a));
+    });
+  }
+  const upper = only(['chest', 'back', 'delts', 'tri', 'bi']), legs = only(LEGS), push = only(['chest', 'delts', 'tri']), pull = only(['back', 'bi']);
+  const want = { 4: [upper, legs, upper, legs], 5: [upper, legs, push, pull, legs], 6: [push, pull, legs, push, pull, legs] }[days];
+  if (want.every(x => x.length)) return want.map(x => [...x]);
+  const groups = [push, pull, legs].filter(x => x.length);
+  return Array.from({ length: days }, (_, d) => [...groups[d % groups.length]]);
+}
+export function dayNames(split) {
+  const base = split.map(a => {
+    const n = ORDER.filter(x => a.includes(x)).map((x, i) => i ? AREAS[x].name.toLowerCase() : AREAS[x].name).join(' + ').replace(',', ' és');
+    return a.length <= 3 && n.length <= 28 ? n : a.every(x => LEGS.includes(x)) ? 'Alsótest' : a.some(x => LEGS.includes(x) && x !== 'core') ? 'Teljes test' : 'Felsőtest';
+  });
+  return base.map((n, i) => base.filter(x => x === n).length > 1 ? `${n} ${'ABCDEF'[base.slice(0, i).filter(x => x === n).length]}` : n);
+}
+function buildSplit(p, swaps, off, split) {
+  const seen = {}, names = dayNames(split);
+  return split.map((areas, d) => {
+    const sel = ORDER.filter(a => areas.includes(a)), max = Math.max(COUNT[p.minutes], sel.length), used = new Set(), items = [];
+    for (let round = 0; round < 4; round++) for (const a of sel) {
+      const slot = AREAS[a].slots[round];
+      if (!slot || items.length >= max) continue;
+      // Ha ehhez a mintához nincs gyakorlat, a testrész másik mintájából választunk
+      const from = [slot, ...AREAS[a].slots].map(s => candidates(s, p).filter(e => !used.has(e.id))).find(c => c.length);
+      if (!from) continue;
+      const key = `${d}:${a}${round}`, s = from[0].slot, all = candidates(s, p), n = seen[s] ?? 0;
+      let ex = fits(s, p).find(e => e.id === swaps[key] && !used.has(e.id));
+      for (let k = 0; !ex && k < all.length; k++) { const e = all[(n + k) % all.length]; if (!used.has(e.id)) ex = e; }
+      seen[s] = n + 1; used.add(ex.id);
+      items.push({ key, ex, ...scheme(ex), off: !!off[key] });
+    }
+    // Nehéz, több ízületes gyakorlatok előre, a törzs a végére
+    const rank = x => x.ex.slot === 'core' ? 2 : COMPOUND.has(x.ex.slot) && !x.ex.iso ? 0 : 1;
+    items.sort((a, b) => rank(a) - rank(b));
+    return { name: names[d], items: items.filter(x => !x.off), removed: items.filter(x => x.off) };
+  });
+}
+
+export function buildPlan(p, swaps = {}, off = {}, custom = null, split = null) {
+  if (custom) return buildCustom(p, swaps, off, custom);
+  if (split) return buildSplit(p, swaps, off, split);
   const seen = {};
   return SPLITS[p.days].map(([name, slots], d) => {
     const used = new Set(), items = [];
