@@ -1,5 +1,6 @@
 import { EXERCISES, MUSCLES } from './data.js';
 import * as L from './logic.js';
+import { TIPS } from './tips.js';
 import { figure } from './figures.js';
 import { analyzePhoto, listModels, shrink, searchProducts, byBarcode } from './api.js';
 
@@ -164,8 +165,11 @@ function vTrain() {
   <p class="muted">Kezdj 5–10 perc bemelegítéssel, és az első gyakorlatnál csinálj 1–2 könnyű sorozatot. Éles vagy sugárzó fájdalomnál hagyd abba.</p>`;
 }
 const facts = ex => ex.gear ? `<dl><dt>Eszköz</dt><dd>${ex.gear}</dd><dt>Izom</dt><dd>${ex.mus || MUSCLES[ex.slot]}</dd></dl>` : '';
+const tips = ex => TIPS[ex.id] ? `<div class="tips"><h3>Így csináld</h3><ul class="good">${TIPS[ex.id].good.map(t => `<li>${t}</li>`).join('')}</ul>
+  <h3>Ezt kerüld</h3><ul class="bad">${TIPS[ex.id].bad.map(t => `<li>${t}</li>`).join('')}</ul>
+  <p class="muted">Éles, szúró vagy sugárzó fájdalomnál, szédülésnél hagyd abba a gyakorlatot.</p></div>` : '';
 function exTools(ex, attrs) {
-  return `<div class="tools"><button class="link" data-act="choose" ${attrs} aria-label="${ex.name} cseréje">Csere</button>
+  return `<div class="tools">${TIPS[ex.id] ? `<button class="link" data-act="zoom" data-id="${ex.id}" aria-label="${ex.name}, helyes technika">Technika</button>` : ''}<button class="link" data-act="choose" ${attrs} aria-label="${ex.name} cseréje">Csere</button>
     <button class="link" data-act="remove" ${attrs} aria-label="${ex.name} kivétele">Kivétel</button>
     <a class="link" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent(ex.en + ' proper form')}" aria-label="${ex.name}, videók a YouTube-on">Videó</a></div>`;
 }
@@ -344,8 +348,8 @@ const actions = {
   zoom: d => {
     const ex = exById(d.id);
     $('#dlg').innerHTML = `<div class="row"><h2>${ex.name}</h2><button class="icon" data-act="closedlg" aria-label="Bezárás">×</button></div>${figure(ex, 'wide')}${facts(ex)}
-      <p>${ex.cue}</p><p class="muted">Angol neve: ${ex.en}</p>`;
-    $('#dlg').showModal();
+      <p>${ex.cue}</p>${tips(ex)}<p class="muted">Angol neve: ${ex.en}</p>`;
+    $('#dlg').showModal(); $('#dlg').scrollTop = 0;
   },
   choose: d => choose(d),
   closedlg: () => $('#dlg').close(),

@@ -94,7 +94,12 @@ details.card { padding-block: 6px; }
 .exlist li { display: grid; grid-template-columns: 148px 1fr; gap: 4px 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
 .exlist li:last-child { border-bottom: 0; }
 .exlist .tools, .exlist .btn { grid-column: 1 / -1; }
-.tools { display: flex; gap: 24px; }
+.tools { display: flex; gap: 22px; }
+.tips ul { list-style: none; margin: 4px 0 0; padding: 0; }
+.tips li { position: relative; padding: 4px 0 4px 26px; }
+.tips li::before { position: absolute; left: 0; font-weight: 700; }
+.good li::before { content: '✓' / ''; color: var(--act); } .bad li::before { content: '✕' / ''; color: var(--err); }
+.tips h3 { font-size: 16px; }
 .link { text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; }
 .removed { border-top: 1px solid var(--line); }
 .fig { position: relative; padding: 0; border-radius: 8px; background: #fff; overflow: hidden; align-self: start; width: 100%; aspect-ratio: 1; }
