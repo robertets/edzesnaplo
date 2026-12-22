@@ -48,15 +48,18 @@ const COUNT = { 30: 4, 45: 5, 60: 6, 75: 7 };
 
 const FILL = ['hpull', 'core', 'hinge', 'squat', 'ham', 'core', 'calf', 'vpull'];
 
+// Minden, ami az eszközökhöz és a kímélendő területekhez illik
+export const fits = (slot, p) => EXERCISES.filter(e => !e.old && e.slot === slot && EQ[p.equipment].includes(e.eq) && (!e.gym || p.equipment === 'gym')
+  && !e.no.some(a => p.avoid.includes(a)));
+
 export function candidates(slot, p) {
-  const ok = EXERCISES.filter(e => e.slot === slot && EQ[p.equipment].includes(e.eq)
-    && !e.no.some(a => p.avoid.includes(a)));
+  const ok = fits(slot, p).filter(e => !e.hard);
   // Súlyos változat előnyben, ha van hozzá eszköz
   const loaded = ok.filter(e => e.eq !== 'bw');
   return loaded.length && slot !== 'core' && slot !== 'calf' ? loaded : ok;
 }
 
-export function buildPlan(p, swaps = {}) {
+export function buildPlan(p, swaps = {}, off = {}) {
   const seen = {};
   return SPLITS[p.days].map(([name, slots], d) => {
     const used = new Set(), items = [];
@@ -64,7 +67,7 @@ export function buildPlan(p, swaps = {}) {
       if (items.length >= max) return;
       const cand = candidates(slot, p);
       const n = seen[slot] ?? 0;
-      const swapped = cand.find(e => e.id === swaps[`${d}:${i}`] && !used.has(e.id));
+      const swapped = fits(slot, p).find(e => e.id === swaps[`${d}:${i}`] && !used.has(e.id));
       let ex = swapped;
       for (let k = 0; !ex && k < cand.length; k++) {
         const e = cand[(n + k) % cand.length];
@@ -73,30 +76,18 @@ export function buildPlan(p, swaps = {}) {
       if (!ex) return;
       seen[slot] = n + 1;
       used.add(ex.id);
-      items.push({ key: `${d}:${i}`, ex, ...scheme(ex), options: cand.length });
+      items.push({ key: `${d}:${i}`, ex, ...scheme(ex), off: !!off[`${d}:${i}`] });
     };
     slots.forEach((slot, i) => add(slot, i, COUNT[p.minutes]));
     // Ha a kímélendő területek miatt kevés maradt, pótoljuk legalább 4-re
     FILL.forEach((slot, i) => add(slot, `p${i}`, 4));
-    return { name, items };
+    return { name, items: items.filter(x => !x.off), removed: items.filter(x => x.off) };
   });
-}
-
-export function nextSwap(p, plan, dayIdx, key) {
-  const day = plan[dayIdx], item = day.items.find(x => x.key === key);
-  const cand = candidates(item.ex.slot, p);
-  const others = new Set(day.items.filter(x => x !== item).map(x => x.ex.id));
-  const at = cand.findIndex(e => e.id === item.ex.id);
-  for (let k = 1; k < cand.length; k++) {
-    const e = cand[(at + k) % cand.length];
-    if (!others.has(e.id)) return e.id;
-  }
-  return null;
 }
 
 export function scheme(ex) {
   if (ex.secs) return { sets: 3, lo: 20, hi: 45, rest: 60 };
-  if (COMPOUND.has(ex.slot)) return { sets: 3, lo: 8, hi: 12, rest: 120 };
+  if (COMPOUND.has(ex.slot) && !ex.iso) return { sets: 3, lo: 8, hi: 12, rest: 120 };
   return { sets: 3, lo: 10, hi: 15, rest: 75 };
 }
 

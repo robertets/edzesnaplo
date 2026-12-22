@@ -1,9 +1,10 @@
-import { EXERCISES } from './data.js';
+import { EXERCISES, MUSCLES } from './data.js';
 import * as L from './logic.js';
+import { figure } from './figures.js';
 import { analyzePhoto, listModels, shrink, searchProducts, byBarcode } from './api.js';
 
 const KEY = 'edzesnaplo-v1', KEY_AI = 'edzesnaplo-gemini';
-const fresh = () => ({ profile: null, swaps: {}, meals: [], own: [], weights: [], history: [], active: null });
+const fresh = () => ({ profile: null, swaps: {}, off: {}, meals: [], own: [], weights: [], history: [], active: null });
 let S = load();
 let ai = JSON.parse(localStorage.getItem(KEY_AI) || 'null') || { key: '', model: 'gemini-3.5-flash-lite' };
 const ui = { tab: 'today', day: null, date: L.dayKey(), q: '', results: null, draft: null, meal: null, busy: '', err: '', photo: null, models: null, paste: false };
@@ -33,7 +34,7 @@ function toast(msg) {
   clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 3500);
 }
 
-const plan = () => L.buildPlan(S.profile, S.swaps);
+const plan = () => L.buildPlan(S.profile, S.swaps, S.off);
 function nextDay() {
   const last = S.history.at(-1);
   return last ? (last.day + 1) % S.profile.days : 0;
@@ -155,24 +156,58 @@ function vTrain() {
   const pl = plan(), cur = ui.day ?? nextDay(), d = pl[cur];
   return `<h1>Edzésterv</h1>
   <div class="chips" role="group" aria-label="Edzésnapok">${pl.map((x, i) => `<button data-act="day" data-i="${i}" aria-pressed="${i === cur}">${x.name}</button>`).join('')}</div>
-  <section class="card"><ol class="exlist">${d.items.map(it => `<li><div><b>${it.ex.name}</b><small>${it.sets} × ${it.lo}–${it.hi} ${unit(it.ex)}</small><p class="muted">${it.ex.cue}</p></div>
-    ${it.options > 1 ? `<button class="link" data-act="swap" data-day="${cur}" data-key="${it.key}" aria-label="${it.ex.name} cseréje">Csere</button>` : ''}</li>`).join('')}</ol>
+  <section class="card"><ol class="exlist">${d.items.map(it => `<li>${figure(it.ex, '', 'zoom')}<div><b>${it.ex.name}</b><small>${it.sets} × ${it.lo}–${it.hi} ${unit(it.ex)}</small>${facts(it.ex)}</div>
+    ${exTools(it.ex, `data-day="${cur}" data-key="${it.key}"`)}</li>`).join('')}</ol>
+    ${d.items.length ? '' : '<p>Erről a napról minden gyakorlatot kivettél.</p>'}
+    ${removedList(d.removed.map(it => ({ ex: it.ex, attrs: `data-key="${it.key}"` })))}
     ${S.active ? '<button class="btn wide" data-act="resume">Vissza a folyamatban lévő edzéshez</button>' : `<button class="btn wide" data-act="start" data-day="${cur}">Edzés indítása</button>`}</section>
   <p class="muted">Kezdj 5–10 perc bemelegítéssel, és az első gyakorlatnál csinálj 1–2 könnyű sorozatot. Éles vagy sugárzó fájdalomnál hagyd abba.</p>`;
 }
+const facts = ex => ex.gear ? `<dl><dt>Eszköz</dt><dd>${ex.gear}</dd><dt>Izom</dt><dd>${ex.mus || MUSCLES[ex.slot]}</dd></dl>` : '';
+function exTools(ex, attrs) {
+  return `<div class="tools"><button class="link" data-act="choose" ${attrs} aria-label="${ex.name} cseréje">Csere</button>
+    <button class="link" data-act="remove" ${attrs} aria-label="${ex.name} kivétele">Kivétel</button>
+    <a class="link" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent(ex.en + ' proper form')}" aria-label="${ex.name}, videók a YouTube-on">Videó</a></div>`;
+}
+function removedList(list) {
+  return list.length ? `<div class="removed"><h3>Kivett gyakorlatok</h3><ul class="list">${list.map(x => `<li><span>${x.ex.name}</span><button class="link" data-act="restore" ${x.attrs} aria-label="${x.ex.name} visszatétele">Visszatétel</button></li>`).join('')}</ul></div>` : '';
+}
+// Csereválasztó: a tervből (key) vagy a futó edzésből (i) nyílik
+let pick = null;
+function choose(d) {
+  const live = d.i !== undefined;
+  const day = live ? null : plan()[+d.day];
+  const cur = live ? exById(S.active.ex[+d.i].id) : day.items.find(x => x.key === d.key).ex;
+  const used = live ? [...S.active.ex, ...(S.active.off || [])].map(x => x.id) : [...day.items, ...day.removed].map(x => x.ex.id);
+  const list = L.fits(cur.slot, S.profile).filter(e => !used.includes(e.id));
+  pick = { live, i: +d.i, key: d.key };
+  $('#dlg').innerHTML = `<div class="row"><h2>Csere: ${cur.name}</h2><button class="icon" data-act="closedlg" aria-label="Bezárás">×</button></div>
+    ${list.length ? `<ul class="exlist">${list.map(e => `<li>${figure(e)}<div><b>${e.name}</b>${facts(e)}</div>
+      <button class="btn wide" data-act="choice" data-id="${e.id}" aria-label="${e.name} választása">Ezt választom</button></li>`).join('')}</ul>`
+    : '<p>Erre az izomcsoportra nincs másik gyakorlat, ami illik az eszközeidhez és a kímélendő területekhez. A gyakorlatot ki is veheted.</p>'}`;
+  $('#dlg').showModal();
+}
+function liveEx(ex) {
+  const s = L.suggest(ex, S.history);
+  return { id: ex.id, note: s.note, sets: Array.from({ length: L.scheme(ex).sets }, () => ({ w: s.w, r: s.r, done: false })) };
+}
+const okToLose = x => !x.sets.some(s => s.done) || confirm('Ennél a gyakorlatnál már van kipipált sorozat, ami elveszik. Folytatod?');
+
 function vWorkout() {
   const a = S.active;
   return `<h1>${esc(a.name)}</h1>${a.ex.map((x, i) => {
     const ex = exById(x.id), sc = L.scheme(ex), bw = ex.eq === 'bw';
-    return `<section class="card ex"><h2>${ex.name}</h2><p class="muted">${sc.sets} × ${sc.lo}–${sc.hi} ${unit(ex)}${ex.eq === 'db' ? ', súly kézisúlyzónként' : ''}</p>
+    return `<section class="card ex"><h2>${ex.name}</h2>${figure(ex, 'wide')}${facts(ex)}${ex.cue ? `<p>${ex.cue}</p>` : ''}<p class="muted">${sc.sets} × ${sc.lo}–${sc.hi} ${unit(ex)}${ex.eq === 'db' ? ', súly kézisúlyzónként' : ''}</p>
     <p class="hint">${esc(x.note)}</p>
     ${x.sets.map((s, j) => `<div class="set ${s.done ? 'done' : ''} ${bw ? 'bw' : ''}"><span>${j + 1}.</span>
       ${bw ? '' : `<span class="suffix"><input inputmode="decimal" value="${s.w ?? ''}" data-set="${i},${j},w" aria-label="${j + 1}. sorozat súlya"><em>kg</em></span>`}
       <span class="suffix"><input inputmode="numeric" value="${s.r ?? ''}" data-set="${i},${j},r" aria-label="${j + 1}. sorozat, ${ex.secs ? 'másodperc' : 'ismétlés'}"><em>${unit(ex)}</em></span>
       <button class="check" data-act="set" data-i="${i}" data-j="${j}" aria-pressed="${!!s.done}" aria-label="${j + 1}. sorozat kész">✓</button></div>`).join('')}
     ${ex.eq === 'bb' ? `<div data-bar="${i}">${barbell(x.sets.find(s => !s.done)?.w ?? x.sets.at(-1).w)}</div>` : ''}
-    <button class="link" data-act="addset" data-i="${i}">Még egy sorozat</button></section>`;
+    <button class="link" data-act="addset" data-i="${i}">Még egy sorozat</button>
+    ${exTools(ex, `data-i="${i}"`)}</section>`;
   }).join('')}
+  ${a.off?.length ? `<section class="card">${removedList(a.off.map((x, i) => ({ ex: exById(x.id), attrs: `data-i="${i}"` })))}</section>` : ''}
   <div class="two"><button class="btn ghost" data-act="abort">Elvetés</button><button class="btn" data-act="finish">Edzés befejezése</button></div>`;
 }
 function barbell(w) {
@@ -184,10 +219,8 @@ function barbell(w) {
 }
 function start(day) {
   const d = plan()[day];
-  S.active = { day, name: d.name, at: Date.now(), ex: d.items.map(it => {
-    const s = L.suggest(it.ex, S.history);
-    return { id: it.ex.id, note: s.note, sets: Array.from({ length: it.sets }, () => ({ w: s.w, r: s.r, done: false })) };
-  }) };
+  if (!d.items.length) return toast('Ezen a napon nincs gyakorlat. Tegyél vissza legalább egyet.');
+  S.active = { day, name: d.name, at: Date.now(), ex: d.items.map(it => liveEx(it.ex)), off: [] };
   save(); ui.tab = 'train'; ui.day = null; render(false);
 }
 function startRest(sec) {
@@ -286,7 +319,8 @@ function vSettings() {
     <div class="two"><button class="btn ghost" type="button" data-act="models">Kulcs tesztelése</button><button class="btn">Mentés</button></div>
     <p class="muted">A kulcs titkosítás nélkül, csak ezen az eszközön tárolódik, és a biztonsági mentésbe nem kerül bele.</p></form>
   <section class="card"><h2>Biztonsági mentés</h2><p class="muted">Ha törlöd a böngésző adatait, a napló is elvész. Időnként ments.</p>
-    <div class="two"><button class="btn ghost" data-act="export">Mentés fájlba</button><label class="btn ghost file">Visszaállítás<input type="file" accept="application/json,.json" data-import></label></div></section>` : ''}`;
+    <div class="two"><button class="btn ghost" data-act="export">Mentés fájlba</button><label class="btn ghost file">Visszaállítás<input type="file" accept="application/json,.json" data-import></label></div></section>
+  <p class="muted">Gyakorlatképek: <a href="https://github.com/everkinetic/data" target="_blank" rel="noopener">Everkinetic</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.hu" target="_blank" rel="noopener">CC BY-SA 4.0</a>, átméretezve és körbevágva.</p>` : ''}`;
 }
 
 /* ================= Események ================= */
@@ -306,7 +340,32 @@ const actions = {
     save(); ui.draft = null; ui.q = ''; ui.results = null; ui.paste = false; ui.tab = 'today'; render(false); toast('Étel elmentve.');
   },
   day: d => { ui.day = +d.i; render(); },
-  swap: d => { const id = L.nextSwap(S.profile, plan(), +d.day, d.key); if (!id) return toast('Nincs másik megfelelő gyakorlat.'); S.swaps[d.key] = id; save(); render(); },
+  pause: (d, el) => el.classList.toggle('paused'),
+  zoom: d => {
+    const ex = exById(d.id);
+    $('#dlg').innerHTML = `<div class="row"><h2>${ex.name}</h2><button class="icon" data-act="closedlg" aria-label="Bezárás">×</button></div>${figure(ex, 'wide')}${facts(ex)}
+      <p>${ex.cue}</p><p class="muted">Angol neve: ${ex.en}</p>`;
+    $('#dlg').showModal();
+  },
+  choose: d => choose(d),
+  closedlg: () => $('#dlg').close(),
+  choice: d => {
+    if (pick.live) { if (!okToLose(S.active.ex[pick.i])) return; S.active.ex[pick.i] = liveEx(exById(d.id)); }
+    else S.swaps[pick.key] = d.id;
+    save(); $('#dlg').close(); render(); toast(pick.live ? 'Kicserélve erre az edzésre.' : 'Kicserélve a tervben.');
+  },
+  remove: d => {
+    if (d.i !== undefined) {
+      if (!okToLose(S.active.ex[+d.i])) return;
+      const [x] = S.active.ex.splice(+d.i, 1); x.sets.forEach(s => { s.done = false; });
+      (S.active.off ??= []).push(x);
+    } else S.off[d.key] = true;
+    save(); render(); toast('Kivéve. A lista alján visszateheted.');
+  },
+  restore: d => {
+    if (d.i !== undefined) S.active.ex.push(...S.active.off.splice(+d.i, 1)); else delete S.off[d.key];
+    save(); render();
+  },
   start: d => start(+d.day),
   resume: () => { ui.tab = 'train'; ui.day = null; render(false); },
   set: d => {
@@ -356,7 +415,7 @@ const forms = {
     if (!(p.height >= 120 && p.height <= 230)) return toast('A magasság 120 és 230 cm között lehet.');
     if (!(p.weight >= 30 && p.weight <= 350)) return toast('A testsúly 30 és 350 kg között lehet.');
     const first = !S.profile;
-    if (!first && S.profile.days !== p.days) S.swaps = {};
+    if (!first && S.profile.days !== p.days) { S.swaps = {}; S.off = {}; }
     if (first || S.profile.weight !== p.weight) S.weights = [...S.weights.filter(x => x.date !== L.dayKey()), { date: L.dayKey(), kg: p.weight }];
     S.profile = p; save(); ui.tab = first ? 'today' : 'settings'; render(!first); toast(first ? 'Kész a terved.' : 'Beállítások elmentve.');
   },

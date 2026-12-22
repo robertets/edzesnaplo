@@ -5,3 +5,5 @@ Személyes edzés- és kalórianapló webapp. A napló és a Gemini API-kulcs cs
 Helyi futtatás: `python -m http.server 8765`
 
 Bolti termékadatok: [Open Food Facts](https://world.openfoodfacts.org) (ODbL).
+
+Gyakorlatképek: [Everkinetic](https://github.com/everkinetic/data), CC BY-SA 4.0, részletek: [img/LICENSE.md](img/LICENSE.md).

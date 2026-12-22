@@ -90,11 +90,29 @@ details.card { padding-block: 6px; }
 .chips { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 12px; }
 .chips button { flex: none; padding: 0 14px; border-radius: 8px; background: var(--card); }
 .chips [aria-pressed=true] { background: var(--act); color: var(--on); font-weight: 600; }
-.exlist { margin: 0; }
-.exlist li { padding: 8px 0; }
-.exlist li::marker { font-weight: 600; }
-.exlist li > div { display: inline-block; vertical-align: top; width: calc(100% - 64px); }
-.exlist .link { width: 56px; padding: 0; vertical-align: top; min-height: 44px; margin-top: -8px; text-align: right; }
+.exlist { margin: 0; padding: 0; list-style: none; }
+.exlist li { display: grid; grid-template-columns: 148px 1fr; gap: 4px 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.exlist li:last-child { border-bottom: 0; }
+.exlist .tools, .exlist .btn { grid-column: 1 / -1; }
+.tools { display: flex; gap: 24px; }
+.link { text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; }
+.removed { border-top: 1px solid var(--line); }
+.fig { position: relative; padding: 0; border-radius: 8px; background: #fff; overflow: hidden; align-self: start; width: 100%; aspect-ratio: 1; }
+.fig.wide { aspect-ratio: 4 / 3; max-height: 300px; margin: 2px 0 8px; background: #fff; }
+.fig img { position: absolute; inset: 6px; width: calc(100% - 12px); height: calc(100% - 12px); object-fit: contain; }
+.fig img { animation: ph1 3.2s infinite; }
+.fig img + img { animation-name: ph2; }
+.fig.paused img { animation-play-state: paused; }
+@keyframes ph1 { 0%, 42% { opacity: 1; } 50%, 92% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes ph2 { 0%, 42% { opacity: 0; } 50%, 92% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-color-scheme: dark) { .fig { filter: invert(.88); } }
+/* Csökkentett mozgásnál a két fázis egymás mellett áll */
+@media (prefers-reduced-motion: reduce) { .fig img { animation: none; width: calc(50% - 8px); } .fig img + img { left: 50%; } }
+dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 6px 0; font-size: 14px; }
+dt { color: var(--mut); } dd { margin: 0; }
+#dlg { width: min(528px, calc(100% - 24px)); max-height: 86dvh; padding: 16px; border: 0; border-radius: 12px; background: var(--card); color: var(--ink); overscroll-behavior: contain; }
+#dlg::backdrop { background: rgb(0 0 0 / .55); }
+#dlg h2 { align-self: center; margin: 0; }
 .hint { font-size: 14px; }
 .set { display: grid; grid-template-columns: 24px 1fr 1fr 52px; gap: 8px; align-items: center; margin-top: 8px; }
 .set.bw { grid-template-columns: 24px 1fr 52px; }
