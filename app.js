@@ -1,11 +1,11 @@
-import { EXERCISES, MUSCLES, AREAS } from './data.js';
+import { EXERCISES, MUSCLES, AREAS, PRESET } from './data.js';
 import * as L from './logic.js';
 import { rewards } from './rewards.js';
 import { encodePlan, decodePlan } from './share.js';
 import { qrSvg } from './qr.js';
 import { TIPS } from './tips.js';
 import { awake, isAwake, beepIn, cancelBeep } from './rest.js';
-import { MOVES, warmFor, stretchFor } from './mobility.js';
+import { MOVES, warmFor, stretchFor, cardioFor } from './mobility.js';
 import { figure } from './figures.js';
 import { analyzePhoto, listModels, shrink, searchProducts, byBarcode } from './api.js';
 
@@ -40,8 +40,15 @@ function toast(msg) {
   clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 3500);
 }
 
-const plan = () => L.buildPlan(S.profile, S.swaps, S.off, S.custom, S.split);
-const earned = () => rewards(S.history, S.meals, S.profile.days);
+// A forgó csomag első körében elég 2 sorozat, hogy az izmok és az ízületek hozzászokjanak
+const easy = () => !!S.custom?.preset && S.history.filter(h => h.at >= S.custom.since).length < S.custom.days.length;
+const plan = () => {
+  const p = L.buildPlan(S.profile, S.swaps, S.off, S.custom, S.split);
+  if (easy()) p.forEach(d => d.items.forEach(x => { x.sets = Math.min(2, x.sets); }));
+  return p;
+};
+const weekGoal = () => S.custom?.weekly ?? S.profile.days;
+const earned = () => rewards(S.history, S.meals, weekGoal());
 const goal = () => L.targets(S.profile, S.adj.kcal);
 function nextDay() {
   const last = S.history.at(-1);
@@ -140,9 +147,11 @@ function readLink() {
 function showIncoming() {
   const p = L.buildPlan(S.profile, {}, {}, incoming), empty = p.some(d => !d.items.length);
   const changed = p.flatMap(d => d.items).filter(i => i.replaced).length;
-  $('#dlg').innerHTML = `<div class="row"><h2>Kapott terv: ${esc(incoming.name)}</h2><button class="icon" data-act="closedlg" aria-label="Bezárás">×</button></div>
-    <p>Heti ${incoming.days.length} edzés.${changed ? ` ${changed} gyakorlatot kicseréltem, hogy illjen az eszközeidhez és ahhoz, amit kímélsz.` : ''}</p>
-    ${p.map(d => `<h3>${esc(d.name)}</h3><ul class="list">${d.items.map(i => `<li><span>${i.ex.name}${i.replaced ? `<small>${i.replaced} helyett</small>` : ''}</span><span>${i.sets} × ${i.lo}–${i.hi}</span></li>`).join('')}</ul>`).join('')}
+  $('#dlg').innerHTML = `<div class="row"><h2>${incoming.preset ? esc(incoming.name) : `Kapott terv: ${esc(incoming.name)}`}</h2><button class="icon" data-act="closedlg" aria-label="Bezárás">×</button></div>
+    ${incoming.preset ? `<p>Három teljes testes edzés, amelyek sorban forognak: mindig a következőt csinálod, akárhányszor jutsz el egy héten.</p>
+    <ul class="plain"><li>Heti 2–3 alkalom az ideális. Két edzés között legyen legalább egy pihenőnap.</li><li>Az első körben 2, utána 3 sorozat gyakorlatonként.</li><li>Minden sorozatnál állj meg, amikor még 1–3 ismétlés menne.</li><li>A végén 20 perc közepes kardió. Az egész belefér 2 órába.</li></ul>` : ''}
+    <p>${incoming.preset ? '' : `Heti ${incoming.days.length} edzés.`}${changed ? ` ${changed} gyakorlatot kicseréltem, hogy illjen az eszközeidhez és ahhoz, amit kímélsz.` : ''}</p>
+    ${p.map(d => `<h3>${esc(d.name)}${incoming.preset ? `, kb. ${L.duration(d.items, incoming.cardio)} perc` : ''}</h3><ul class="list">${d.items.map(i => `<li><span>${i.ex.name}${i.replaced ? `<small>${i.replaced} helyett</small>` : ''}</span><span>${i.sets} × ${i.lo}–${i.hi}</span></li>`).join('')}</ul>`).join('')}
     ${empty ? '<p class="error">Van olyan nap, amelyhez egyetlen gyakorlat sem illik a beállításaidhoz, ezért ezt a tervet nem tudod átvenni.</p>' : `<p class="muted">A mostani terved megmarad, bármikor visszaválthatsz rá. A naplód nem változik.</p>
     <div class="two"><button class="btn ghost" data-act="closedlg">Mégse</button><button class="btn" data-act="adopt" ${S.active ? 'disabled' : ''}>Átveszem</button></div>${S.active ? '<p class="muted">Előbb fejezd be a folyamatban lévő edzést.</p>' : ''}`}`;
   $('#dlg').showModal();
@@ -172,7 +181,7 @@ function vToday() {
   ${isToday ? rewardToday() : ''}
   ${isToday ? calCard() : ''}
   ${isToday ? `<section class="card split"><div><h2>${S.active ? 'Folyamatban' : 'Következő edzés'}</h2>
-    <p>${esc(d.name)}<br><span class="muted">${d.items.length} gyakorlat${S.custom ? '' : `, kb. ${L.minutesOf(d.items.length, S.profile)} perc`}</span></p></div>
+    <p>${esc(d.name)}<br><span class="muted">${d.items.length} gyakorlat${S.custom ? `, kb. ${L.duration(d.items, S.custom.cardio)} perc` : `, kb. ${L.minutesOf(d.items.length, S.profile)} perc`}</span></p></div>
     <button class="btn" data-act="${S.active ? 'resume' : 'start'}" data-day="${nextDay()}">${S.active ? 'Folytatás' : 'Indítás'}</button></section>` : ''}
   <section class="card"><h2>Étkezések</h2>
     ${day.length ? MEALS.filter(m => day.some(e => e.meal === m)).map(m => {
@@ -260,14 +269,20 @@ function vTrain() {
     ${S.active ? '<button class="btn wide" data-act="resume">Vissza a folyamatban lévő edzéshez</button>' : `<button class="btn wide" data-act="start" data-day="${cur}">Edzés indítása</button>`}</section>
   ${moveInfo('Bemelegítés edzés előtt', warmFor(areasOf(d.items.map(i => i.ex)), S.profile))}
   ${moveInfo('Nyújtás edzés után', stretchFor(areasOf(d.items.map(i => i.ex)), S.profile))}
+  ${S.custom?.preset || S.profile.equipment !== 'gym' ? '' : `<section class="card"><h2>Forgó csomag</h2><p>Három teljes testes edzés kardióval, legfeljebb 2 órában. Akkor is működik, ha hetente máskor és máshányszor érsz rá.</p><button class="btn ghost wide" data-act="preset">Megnézem</button></section>`}
   <section class="card"><h2>Mit szeretnél edzeni?</h2><p>${S.split && !S.custom ? 'Ezt a tervet te állítottad össze. Bármikor átalakíthatod.' : 'Válaszd ki a testrészeket és a napokat, és összerakom belőlük a tervet.'}</p>
     <button class="btn ghost wide" data-act="builder">${S.split && !S.custom ? 'Terv átalakítása' : 'Saját terv összeállítása'}</button>
     ${S.split && !S.custom ? '<button class="link" data-act="unsplit">Vissza az automatikus tervhez</button>' : ''}</section>
-  <section class="card">${S.custom ? `<h2>Átvett terv: ${esc(S.custom.name)}</h2><p class="muted">Az „Egy edzés” hossza a Beállításokban erre a tervre nem hat.</p><button class="link" data-act="unadopt">Vissza a saját tervemhez</button>` : '<h2>Megosztás</h2>'}
+  <section class="card">${S.custom ? `<h2>${S.custom.preset ? '' : 'Átvett terv: '}${esc(S.custom.name)}</h2>${S.custom.preset ? `<p>Mindig a soron következő edzést csináld. ${easy() ? 'Az első körben gyakorlatonként 2 sorozat elég.' : 'Sorozatonként 1–3 ismétlést hagyj magadban.'}</p>
+    <label>Heti célod<select data-weekly>${[1, 2, 3, 4].map(n => `<option value="${n}" ${n === S.custom.weekly ? 'selected' : ''}>${n} edzés</option>`).join('')}</select></label>` : ''}<p class="muted">Az „Egy edzés” hossza a Beállításokban erre a tervre nem hat.</p><button class="link" data-act="unadopt">Vissza a saját tervemhez</button>` : '<h2>Megosztás</h2>'}
     <p>Küldd el a tervedet másnak. A linkben csak a gyakorlatok vannak, a naplód és a testsúlyod nem.</p><button class="btn ghost wide" data-act="share">Terv megosztása</button></section>
   <p class="muted">Éles vagy sugárzó fájdalomnál hagyd abba a gyakorlatot.</p>`;
 }
 
+const cardioLine = () => {
+  const min = S.history.filter(h => Date.now() - h.at < 7 * 864e5).reduce((n, h) => n + (h.cardio || 0), 0);
+  return S.custom?.cardio || min ? `<p>Edzés utáni kardió az elmúlt 7 napban: ${min} perc. Tempós sétával együtt érdemes heti 150 perc fölé jutni.</p>` : '';
+};
 /* Bemelegítés és nyújtás */
 const areasOf = list => Object.keys(AREAS).filter(a => list.some(e => L.areaOf(e.slot) === a));
 const moveById = id => MOVES.find(m => m.id === id);
@@ -276,12 +291,12 @@ const moveBody = m => `${m.img ? figure(m) : ''}<div><b>${m.name}</b><small>${do
 const moveVideo = m => `<a class="link" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent(m.en)}" aria-label="${m.name}, videók a YouTube-on">Videó</a>`;
 const moveInfo = (title, list) => list.length ? `<details class="card"><summary>${title}</summary><ul class="exlist moves">${list.map(m => `<li class="${m.img ? '' : 'noimg'}">${moveBody(m)}<div class="tools">${moveVideo(m)}</div></li>`).join('')}</ul></details>` : '';
 function moveCard(kind) {
-  const a = S.active, areas = areasOf(a.ex.map(x => exById(x.id))), warm = kind === 'pre';
-  const list = (a[kind] ??= (warm ? warmFor : stretchFor)(areas, S.profile).map(m => ({ id: m.id, done: false }))).filter(x => moveById(x.id));
+  const a = S.active, areas = areasOf(a.ex.map(x => exById(x.id))), warm = kind === 'pre', cardio = kind === 'cardio';
+  const list = (a[kind] ??= (warm ? warmFor(areas, S.profile) : cardio ? S.custom?.cardio ? cardioFor(S.profile) : [] : stretchFor(areas, S.profile)).map(m => ({ id: m.id, done: false }))).filter(x => moveById(x.id));
   if (!list.length) return '';
   const n = list.filter(x => x.done).length;
-  return `<details class="card" data-moves="${kind}" ${warm && (n === list.length || a.ex.some(x => x.sets.some(s => s.done))) ? '' : 'open'}><summary>${warm ? 'Bemelegítés' : 'Nyújtás'}: ${n} / ${list.length}</summary>
-    <p class="muted">${warm ? 'Lassan indulj, a végére legyen meleged.' : 'Ha az utolsó sorozat is megvan. Enyhe feszülésig menj, ne rugózz, és ne fájjon. Nem kötelező, de jólesik.'}</p>
+  return `<details class="card" data-moves="${kind}" ${warm && (n === list.length || a.ex.some(x => x.sets.some(s => s.done))) ? '' : 'open'}><summary>${warm ? 'Bemelegítés' : cardio ? 'Kardió' : 'Nyújtás'}: ${n} / ${list.length}</summary>
+    <p class="muted">${warm ? 'Lassan indulj, a végére legyen meleged.' : cardio ? 'A súlyzós rész után jön, hogy arra maradjon a legtöbb erőd. Ha kevés az időd, tedd át másik napra.' : 'Ha az utolsó sorozat is megvan. Enyhe feszülésig menj, ne rugózz, és ne fájjon. Nem kötelező, de jólesik.'}</p>
     <ul class="exlist moves">${list.map(x => { const m = moveById(x.id), sec = m.sec || (m.dose ? 0 : 30); return `<li class="${m.img ? '' : 'noimg'}">${moveBody(m)}
       <div class="tools">${sec ? `<button class="link" data-act="timer" data-sec="${sec}" aria-label="${m.name}, időzítő indítása">Időzítő</button>` : ''}${moveVideo(m)}<button class="check" data-act="moved" data-kind="${kind}" data-id="${m.id}" aria-pressed="${x.done}" aria-label="${m.name} kész">✓</button></div></li>`; }).join('')}</ul></details>`;
 }
@@ -334,9 +349,9 @@ function choose(d) {
     : '<p>Erre az izomcsoportra nincs másik gyakorlat, ami illik az eszközeidhez és a kímélendő területekhez. A gyakorlatot ki is veheted.</p>'}`;
   $('#dlg').showModal();
 }
-function liveEx(ex) {
+function liveEx(ex, sets = easy() ? 2 : L.scheme(ex).sets) {
   const s = L.suggest(ex, S.history);
-  return { id: ex.id, note: s.note, sets: Array.from({ length: L.scheme(ex).sets }, () => ({ w: s.w, r: s.r, done: false })) };
+  return { id: ex.id, note: s.note, sets: Array.from({ length: sets }, () => ({ w: s.w, r: s.r, done: false })) };
 }
 const okToLose = x => !x.sets.some(s => s.done) || confirm('Ennél a gyakorlatnál már van kipipált sorozat, ami elveszik. Folytatod?');
 
@@ -348,7 +363,7 @@ function vWorkout() {
   ${moveCard('pre')}
   ${a.ex.map((x, i) => {
     const ex = exById(x.id), sc = L.scheme(ex), bw = ex.eq === 'bw';
-    return `<section class="card ex"><h2>${ex.name}</h2>${figure(ex, 'wide')}${facts(ex)}${ex.cue ? `<p>${ex.cue}</p>` : ''}<p class="muted">${sc.sets} × ${sc.lo}–${sc.hi} ${unit(ex)}${ex.eq === 'db' ? ', súly kézisúlyzónként' : ''}</p>
+    return `<section class="card ex"><h2>${ex.name}</h2>${figure(ex, 'wide')}${facts(ex)}${ex.cue ? `<p>${ex.cue}</p>` : ''}<p class="muted">${x.sets.length} × ${sc.lo}–${sc.hi} ${unit(ex)}${ex.eq === 'db' ? ', súly kézisúlyzónként' : ''}</p>
     <p class="hint">${esc(x.note)}</p>
     <div data-warmbox="${i}">${warmBox(i)}</div>
     ${x.sets.map((s, j) => `<div class="set ${s.done ? 'done' : ''} ${bw ? 'bw' : ''}"><span>${j + 1}.</span>
@@ -360,6 +375,7 @@ function vWorkout() {
     ${exTools(ex, `data-i="${i}"`)}</section>`;
   }).join('')}
   ${a.off?.length ? `<section class="card">${removedList(a.off.map((x, i) => ({ ex: exById(x.id), attrs: `data-i="${i}"` })))}</section>` : ''}
+  ${moveCard('cardio')}
   ${moveCard('post')}
   <div class="two"><button class="btn ghost" data-act="abort">Elvetés</button><button class="btn" data-act="finish">Edzés befejezése</button></div>`;
 }
@@ -421,7 +437,7 @@ function vProgress() {
     ${all.length ? `<details><summary>Mérések táblázatban</summary><table><thead><tr><th>Nap</th><th>Mért</th><th>Átlag</th></tr></thead><tbody>${[...all].reverse().map(x => `<tr><td>${x.date}</td><td>${kg(x.kg)} kg</td><td>${kg(Math.round(x.avg * 10) / 10)} kg</td></tr>`).join('')}</tbody></table></details>` : ''}
   </section>
   ${calStatus()}
-  <section class="card"><h2>Edzések</h2><p>${week} edzés az elmúlt 7 napban, a terved heti ${S.profile.days}.</p>
+  <section class="card"><h2>Edzések</h2><p>${week} edzés az elmúlt 7 napban, a célod heti ${weekGoal()}.</p>${cardioLine()}
     ${S.history.length ? `<ul class="list">${S.history.slice(-10).reverse().map(h => `<li><span>${esc(h.name)}<small>${esc(fmtDate(L.dayKey(new Date(h.at))))}</small></span><span>${h.ex.reduce((n, x) => n + x.sets.length, 0)} sorozat</span></li>`).join('')}</ul>` : '<p class="muted">Az első befejezett edzésed itt jelenik meg.</p>'}</section>
   ${Object.keys(best).length ? `<section class="card"><h2>Legnagyobb súlyok</h2><ul class="list">${Object.entries(best).map(([id, s]) => `<li><span>${exById(id)?.name ?? esc(id)}</span><span>${kg(s.w)} kg × ${s.r}</span></li>`).join('')}</ul></section>` : ''}`;
 }
@@ -528,7 +544,7 @@ const actions = {
   },
   adopt: () => {
     S.prev ??= { days: S.profile.days, swaps: S.swaps, off: S.off };
-    S.custom = incoming; S.profile.days = incoming.days.length; S.swaps = {}; S.off = {}; incoming = null;
+    S.custom = incoming.preset ? { ...incoming, since: Date.now() } : incoming; S.profile.days = incoming.days.length; S.swaps = {}; S.off = {}; incoming = null;
     save(); $('#dlg').close(); ui.tab = 'train'; ui.day = 0; render(false); toast('Átvetted a tervet.');
   },
   unadopt: () => {
@@ -539,6 +555,7 @@ const actions = {
   pause: (d, el) => el.classList.toggle('paused'),
   timer: d => startRest(+d.sec, 'Idő'),
   moved: d => { const x = S.active[d.kind].find(m => m.id === d.id); x.done = !x.done; save(); const open = $(`[data-moves=${d.kind}]`).open; render(); const box = $(`[data-moves=${d.kind}]`); box.open = open && !(d.kind === 'pre' && S.active.pre.every(m => m.done)); box.querySelector(`[data-act=moved][data-id=${d.id}]`)?.focus({ preventScroll: true }); },
+  preset: () => { incoming = structuredClone(PRESET); showIncoming(); },
   builder: () => {
     if (S.active) return toast('Előbb fejezd be a folyamatban lévő edzést.');
     const areas = S.split ? [...new Set(S.split.flat())] : Object.keys(AREAS);
@@ -603,7 +620,7 @@ const actions = {
     const open = a.ex.some(x => x.sets.some(s => !s.done));
     if (open && !confirm('Van még kipipálatlan sorozat. Így is befejezed?')) return;
     const before = earned();
-    S.history.push({ day: a.day, name: a.name, at: Date.now(), goal: S.profile.days, ex }); S.active = null; rest = null; cancelBeep(); tick(); save();
+    S.history.push({ day: a.day, name: a.name, at: Date.now(), goal: weekGoal(), ex, ...(a.cardio?.some(x => x.done) ? { cardio: 20 } : {}) }); S.active = null; rest = null; cancelBeep(); tick(); save();
     ui.tab = 'progress'; render(false); celebrate(before, earned());
   },
   abort: () => { if (!confirm('Elveted ezt az edzést? A beírt sorozatok elvesznek.')) return; S.active = null; rest = null; cancelBeep(); tick(); save(); render(false); },
@@ -695,14 +712,17 @@ document.addEventListener('change', async e => {
     ui.busy = ''; ui.photo = null;
     if (items?.length) { ui.tab = 'food'; openDraft(items); } else if (ui.tab === 'food') render();
   }
+  if (t.dataset.weekly !== undefined) { S.custom.weekly = +t.value; save(); toast('Heti cél elmentve.'); }
   if (t.dataset.bdays !== undefined) { build.split = L.distribute(build.areas, +t.value, S.profile.minutes); rebuild('[data-bdays]'); }
   if (t.dataset.import !== undefined && t.files[0]) {
     try {
       const d = JSON.parse(await t.files[0].text());
       if (!d.profile || !['meals', 'weights', 'history', 'own'].every(k => Array.isArray(d[k]))) throw 0;
       if (confirm('A mentés felülírja a mostani naplót. Folytatod?')) { S = { ...fresh(), ...d };
+        const c = S.custom;
         try { S.custom = S.custom && S.prev ? decodePlan(encodePlan(S.custom.name, S.custom.days)) : null; } catch { S.custom = null; }
         if (!S.custom) S.prev = null;
+        else if (c.preset === true) Object.assign(S.custom, { preset: true, cardio: 20, weekly: [1, 2, 3, 4].includes(c.weekly) ? c.weekly : 2, since: +c.since || 0 });
         S.split = Array.isArray(S.split) && S.split.length === (S.prev?.days ?? S.profile.days) && S.split.every(a => Array.isArray(a) && a.length && a.every(x => Object.hasOwn(AREAS, x))) ? S.split : null;
         save(); render(false); toast('Napló visszaállítva.'); }
     } catch { toast('Ez nem az app mentésfájlja.'); }

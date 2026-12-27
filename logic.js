@@ -298,3 +298,6 @@ export function calibrate(profile, meals, weights, adj = 0, today = dayKey()) {
   return { // Csak akkor javaslunk, ha az eltérés egyértelműen nagyobb a mérési zajnál
     state: Math.abs(next.kcal - now.kcal) >= 70 && Math.abs(diff) > 1.8 * se ? 'suggest' : 'ok', delta, now: now.kcal, next: next.kcal, perWeek: slope * 7, intake: Math.round(intake), span };
 }
+
+/* Becsült idő percben: általános és bemelegítő sorozatok, sorozatok pihenővel, gépváltás, kardió, nyújtás */
+export const duration = (items, cardio = 0) => Math.round((8 + 5 + items.reduce((m, x) => m + (x.sets * 45 + (x.sets - 1) * x.rest + 90) / 60, 0) + cardio + 5) / 5) * 5;

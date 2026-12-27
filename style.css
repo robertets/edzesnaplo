@@ -186,3 +186,5 @@ nav [aria-current] { color: var(--act); font-weight: 600; border-color: var(--ac
 @media (prefers-reduced-motion: reduce) { #toast { transition: none; } }
 .moves .check { width: 56px; }
 .moves .check[aria-pressed=true] { background: var(--act); color: var(--on); box-shadow: none; }
+.plain { margin: 0 0 12px; padding-left: 20px; }
+.plain li { margin: 4px 0; }

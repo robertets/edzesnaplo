@@ -28,7 +28,12 @@ export const STRETCH = [
   { id: 'scalf', areas: ['calf'], name: 'Vádlinyújtás falnál', side: true, en: 'wall calf stretch', cue: 'Támaszkodj a falnak, lépj hátra az egyik lábaddal, és nyomd le a sarkad. A hátsó térded maradjon nyújtva.', no: [] },
   { id: 'score', areas: ['core'], name: 'Oldalnyújtás állva', side: true, en: 'standing side bend stretch', cue: 'Emeld fel az egyik karod, és hajolj lassan oldalra. Ne dőlj előre vagy hátra.', no: ['back', 'shoulder'] }
 ];
-export const MOVES = [...WARM, ...STRETCH];
+export const CARDIO = [
+  { id: 'cgym', eq: ['gym'], name: 'Emelkedős séta futópadon, bicikli vagy ellipszis', dose: '20 perc', sec: 1200, en: 'incline treadmill walk zone 2', cue: 'Közepes tempó: beszélni még tudsz, énekelni már nem. Ha a térded érzékeny, a bicikli vagy az ellipszis kíméletesebb, mint a futás.', no: [] },
+  { id: 'chome', eq: ['home', 'body'], name: 'Tempós séta', dose: '20 perc', sec: 1200, en: 'brisk walking technique', cue: 'Közepes tempó: beszélni még tudsz, énekelni már nem.', no: [] }
+];
+export const cardioFor = p => CARDIO.filter(x => x.eq.includes(p.equipment));
+export const MOVES = [...WARM, ...STRETCH, ...CARDIO];
 
 const ok = (x, p) => (!x.eq || x.eq.includes(p.equipment)) && !x.no.some(a => p.avoid.includes(a));
 const choose = (list, areas, p, max) => {

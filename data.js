@@ -167,3 +167,11 @@ export const AREAS = {
   calf: { name: 'Vádli', slots: ['calf', 'calf'] },
   core: { name: 'Has, törzs', slots: ['core', 'core', 'core'] }
 };
+
+/* Kész csomag: három teljes testes edzés, amelyek egymás után forognak, bárhány edzés jut egy hétre.
+   Minden nagy izom minden edzésen kap 3 sorozatot, a végén kardióval. */
+export const PRESET = { preset: true, name: 'Forgó csomag', cardio: 20, weekly: 2, days: [
+  ['A edzés', ['legpress', 'chestpress', 'row', 'legcurlseat', 'lateral', 'rope', 'cablecurl', 'cablecrunch']],
+  ['B edzés', ['rdldb', 'pulldown', 'incdb', 'legext', 'rearcable', 'preacher', 'calfm', 'hipraise']],
+  ['C edzés', ['dbsquat', 'shoulderm', 'pullneutral', 'pecdeck', 'legcurl', 'lateral', 'pushdown', 'sideplank']]
+] };
