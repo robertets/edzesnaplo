@@ -46,7 +46,7 @@ export const RECIPES = [
   R('eggbread', 'b', 'Rántotta kenyérrel, paradicsommal', 10, { egg: 165, bread: 110, tomato: 120, onion: 30, oil: 5 }, ['Pirítsd meg a hagymát a kevés olajon.', 'Üsd rá a tojásokat, és keverd, amíg megszilárdul.', 'Kenyérrel és paradicsommal edd.'], { fresh: true }),
   R('quarkbread', 'b', 'Körözött kenyérrel, uborkával', 10, { quark: 200, cream: 25, onion: 20, bread: 120, cucumber: 100 }, ['Keverd ki a túrót a tejföllel, a reszelt hagymával, pirospaprikával és sóval.', 'Kend a kenyérre, és uborkával edd.'], { keep: 'A körözött 3 napig eláll a hűtőben, zárt dobozban.' }),
   R('oatpancake', 'b', 'Banános zabpalacsinta túróval', 15, { oats: 65, egg: 110, banana: 120, quark: 100, oil: 4 }, ['Turmixold vagy villával törd össze a banánt a tojással és a zabbal. Pihentesd 5 percig.', 'Süss belőle kis palacsintákat kevés olajon, oldalanként 2 percig.', 'Tálald a túróval.'], { fresh: true }),
-  R('chickbread', 'b', 'Csirkés szendvics', 15, { chicken: 130, bread: 130, tomato: 100, oil: 6 }, ['Vágd vékony szeletekre a húst, fűszerezd, és süsd át serpenyőben oldalanként 4–5 percig.', 'Tedd kenyérre a paradicsommal.'], { keep: 'A megsült hús 3 napig eláll a hűtőben.' }),
+  R('chickbread', 'b', 'Csirkés szendvics', 15, { chicken: 130, bread: 130, tomato: 100, oil: 6 }, ['Vágd vékony szeletekre a húst, fűszerezd, és süsd át serpenyőben oldalanként 4–5 percig.', 'Tedd kenyérre a paradicsommal.'], { keep: 'A megsült hús 3 napig eláll a hűtőben, a többit fagyaszd le adagonként.' }),
 
   R('chickrice', 'm', 'Fokhagymás csirke rizzsel, brokkolival', 30, { chicken: 200, rice: 90, broccoli: 150, garlic: 5, oil: 10 }, ['Főzd meg a rizst kétszeres mennyiségű sós vízben.', 'Kockázd fel a csirkét, fűszerezd sóval, borssal, pirospaprikával.', 'Süsd át az olajon 8–10 perc alatt, a végén add hozzá a fokhagymát.', 'Párold a brokkolit 5 percig, és oszd dobozokba.']),
   R('paprikash', 'm', 'Paprikás csirke tésztával', 35, { chicken: 200, pasta: 85, onion: 70, pepper: 60, cream: 40, oil: 8 }, ['Pirítsd üvegesre a hagymát, húzd le a tűzről, és keverd bele a pirospaprikát.', 'Add hozzá a kockázott csirkét és a paprikát, önts alá kevés vizet, és főzd 20 percig.', 'Keverd ki a tejfölt pár kanál szafttal, és add az ételhez.', 'Főzd ki a tésztát, és keverd össze.']),
@@ -55,7 +55,7 @@ export const RECIPES = [
   R('stew', 'm', 'Sertéspörkölt főtt krumplival', 70, { pork: 210, potato: 350, onion: 110, pepper: 60, oil: 9 }, ['Pirítsd meg a hagymát, húzd le a tűzről, és keverd bele a pirospaprikát.', 'Add hozzá a kockázott húst és a paprikát, önts alá kevés vizet.', 'Fedő alatt főzd puhára, kb. 50–60 percig.', 'Közben főzd meg a krumplit sós vízben.']),
   R('traychicken', 'm', 'Tepsis csirke krumplival, répával', 45, { chicken: 200, potato: 350, carrot: 120, onion: 60, oil: 12 }, ['Melegítsd elő a sütőt 200 fokra.', 'Vágd kockára a krumplit, a répát és a hagymát, forgasd össze az olajjal és fűszerekkel.', 'Süsd 20 percig, majd tedd rá a csirkét, és süsd még 20–25 percig, amíg a hús teljesen átsül.']),
   R('lentil', 'm', 'Lencsefőzelék csirkével', 45, { lentil: 85, chicken: 150, carrot: 60, onion: 50, cream: 30, oil: 8 }, ['Főzd puhára a lencsét a répával és a hagymával, babérlevéllel, kb. 30 percig.', 'Keverd bele a tejfölt és egy kevés mustárt.', 'Süsd át a csirkét szeletben, és tedd a tetejére.']),
-  R('fishpotato', 'm', 'Sült tőkehal krumplival, uborkás joghurttal', 35, { fish: 235, potato: 380, yogurt: 100, cucumber: 100, oil: 14 }, ['Vágd hasábra a krumplit, forgasd meg az olaj felében, és süsd 200 fokon 30 percig.', 'Fűszerezd a halat, és süsd a krumpli mellett az utolsó 15 percben.', 'Reszeld a joghurtba az uborkát, sózd meg.'], { fresh: true }),
+  R('fishpotato', 'm', 'Sült tőkehal krumplival, uborkás joghurttal', 35, { fish: 235, potato: 380, yogurt: 100, cucumber: 100, oil: 14 }, ['Vágd hasábra a krumplit, forgasd meg az olaj felében, és süsd 200 fokon 30 percig.', 'Fűszerezd a halat, és süsd a krumpli mellett az utolsó 15 percben.', 'Reszeld a joghurtba az uborkát, sózd meg.']),
   R('cabbagerice', 'm', 'Káposztás darált hús rizzsel', 30, { mince: 165, cabbage: 250, rice: 75, carrot: 60, onion: 50, oil: 4 }, ['Pirítsd meg a hagymát és a húst.', 'Add hozzá a vékonyra vágott káposztát és a répát, köménnyel, és párold 15 percig.', 'Közben főzd meg a rizst, és keverd össze.']),
   R('ricemeat', 'm', 'Csirkés rizses hús borsóval', 40, { chicken: 190, rice: 85, peas: 100, carrot: 60, onion: 50, oil: 7, cheese: 15 }, ['Pirítsd meg a hagymát, a kockázott csirkét és a répát.', 'Szórj rá pirospaprikát, add hozzá a rizst, és önts rá kétszeres mennyiségű vizet.', 'Főzd fedő alatt 18 percig, az utolsó 5 percben add hozzá a borsót.', 'Tálaláskor szórd rá a sajtot.']),
   R('tunapasta', 'm', 'Tonhalas paradicsomos tészta', 20, { tuna: 130, pasta: 95, passata: 150, corn: 70, onion: 40, oil: 7 }, ['Pirítsd meg a hagymát, öntsd rá a paradicsomot, és főzd 10 percig.', 'Keverd bele a lecsepegtetett tonhalat és a kukoricát.', 'Forgasd össze a kifőtt tésztával.']),
@@ -64,8 +64,67 @@ export const RECIPES = [
   R('quarkapple', 's', 'Fahéjas túró almával', 5, { quark: 200, apple: 150 }, ['Reszeld a túróba az almát, és szórd meg fahéjjal.'], { fresh: true }),
   R('yogbanana', 's', 'Banános-túrós joghurt', 5, { yogurt: 150, quark: 90, banana: 90 }, ['Keverd össze a joghurtot a túróval, és szeleteld bele a banánt.'], { fresh: true }),
   R('eggsnack', 's', 'Főtt tojás kenyérrel', 10, { egg: 110, bread: 50, cucumber: 60 }, ['Főzd a tojást 10 percig, majd hűtsd le hideg vízben.', 'Kenyérrel és uborkával edd.'], { keep: 'A héjas főtt tojás a hűtőben több napig eláll.' }),
-  R('chicksnack', 's', 'Csirkefalatok kenyérrel', 15, { chicken: 110, bread: 50, tomato: 60, oil: 3 }, ['Kockázd fel és fűszerezd a húst, majd süsd át 8–10 perc alatt.', 'Kenyérrel és paradicsommal edd, hidegen is jó.'], { keep: 'A megsült hús 3 napig eláll a hűtőben.' })
+  R('chicksnack', 's', 'Csirkefalatok kenyérrel', 15, { chicken: 110, bread: 50, tomato: 60, oil: 3 }, ['Kockázd fel és fűszerezd a húst, majd süsd át 8–10 perc alatt.', 'Kenyérrel és paradicsommal edd, hidegen is jó.'], { keep: 'A megsült hús 3 napig eláll a hűtőben, a többit fagyaszd le adagonként.' })
 ];
+/* Meal prep adatok: frz = fagyasztható, side = közös köret, cut = előkészítés, chains = egymás utáni lépések [aktív perc, várakozás, szöveg, hely].
+   A {név} helyére a teljes főzendő mennyiség kerül. */
+const COOK = {
+  chickrice: { frz: 1, side: 'rice', cut: { chicken: 'kockára', garlic: 'apróra' }, chains: [[[12, 0, 'Süsd át a csirkét az olajon ({oil}), több részletben. Sózd, borsozd, szórd meg pirospaprikával, a végén add hozzá a fokhagymát.']], [[2, 6, 'Párold a fagyasztott brokkolit ({broccoli}) kevés vízen, fedő alatt.']]] },
+  paprikash: { frz: 1, side: 'pasta', cut: { chicken: 'kockára', onion: 'apróra', pepper: 'csíkokra' }, chains: [[[6, 0, 'Pirítsd üvegesre a hagymát az olajon ({oil}). Húzd le a tűzről, és keverd bele a pirospaprikát.'], [5, 20, 'Add hozzá a csirkét és a paprikát, önts alá kevés vizet, és főzd fedő alatt.'], [3, 0, 'Keverd ki a tejfölt ({cream}) pár kanál szafttal, és add az ételhez.']]] },
+  chili: { frz: 1, side: 'rice', cut: { onion: 'apróra' }, chains: [[[10, 0, 'Pirítsd meg a hagymát az olajon ({oil}), majd a darált húst ({mince}), amíg már sehol nem rózsaszín.'], [4, 15, 'Add hozzá a paradicsomot ({passata}), a lecsepegtetett babot ({beans}) és kukoricát ({corn}), köménnyel és chilivel. Főzd kis lángon.']]] },
+  bolognese: { frz: 1, side: 'pasta', cut: { onion: 'apróra', carrot: 'reszelve', garlic: 'apróra' }, chains: [[[12, 0, 'Pirítsd meg az olajon ({oil}) a hagymát, a répát és a darált húst ({mince}), amíg már sehol nem rózsaszín.'], [3, 20, 'Öntsd fel a paradicsommal ({passata}), add hozzá a fokhagymát és az oregánót. Főzd kis lángon.']]] },
+  stew: { side: 'potato', cut: { potato: 'meghámozva, darabokra', pork: 'kockára', onion: 'apróra', pepper: 'csíkokra' }, chains: [[[6, 0, 'Pirítsd üvegesre a hagymát az olajon ({oil}). Húzd le a tűzről, és keverd bele a pirospaprikát.'], [6, 55, 'Add hozzá a sertéshúst és a paprikát, önts alá kevés vizet, és főzd fedő alatt puhára.']]] },
+  traychicken: { cut: { chicken: 'kockára', potato: 'meghámozva, kockára', carrot: 'karikára', onion: 'cikkekre' }, chains: [[[6, 20, 'Forgasd össze a krumplit, a répát és a hagymát az olajjal ({oil}) és fűszerekkel. Tedd a 200 fokos sütőbe.', 'sütő'], [3, 25, 'Tedd rá a befűszerezett csirkét, és süsd tovább, amíg a hús teljesen átsül.', 'sütő']]] },
+  lentil: { frz: 1, cut: { chicken: 'szeletekre', carrot: 'karikára', onion: 'apróra' }, chains: [[[4, 32, 'Tedd fel főni a lencsét ({lentil}) a répával, a hagymával és egy babérlevéllel, bő vízben.'], [3, 0, 'Vedd ki a babérlevelet, és keverd bele a tejfölt ({cream}) meg egy kevés mustárt.']], [[12, 0, 'Süsd át a csirkeszeleteket az olajon ({oil}), oldalanként 4–5 percig.']]] },
+  fishpotato: { cut: { potato: 'meghámozva, hasábokra', cucumber: 'reszelve' }, chains: [[[5, 15, 'Forgasd meg a krumplit az olajban ({oil}), és tedd a 200 fokos sütőbe.', 'sütő'], [4, 16, 'Tedd mellé a sózott, fűszerezett halat ({fish}), és süsd tovább.', 'sütő']], [[3, 0, 'Keverd a joghurtba ({yogurt}) az uborkát, és sózd meg. Külön dobozba tedd.', 'pult']]] },
+  cabbagerice: { frz: 1, side: 'rice', cut: { cabbage: 'vékony csíkokra', carrot: 'reszelve', onion: 'apróra' }, chains: [[[10, 0, 'Pirítsd meg az olajon ({oil}) a hagymát és a darált húst ({mince}), amíg már sehol nem rózsaszín.'], [4, 15, 'Add hozzá a káposztát, a répát és a köményt, és párold fedő alatt.']]] },
+  ricemeat: { frz: 1, cut: { chicken: 'kockára', carrot: 'karikára', onion: 'apróra' }, chains: [[[10, 0, 'Pirítsd meg az olajon ({oil}) a hagymát, a csirkét és a répát.'], [4, 13, 'Szórd meg pirospaprikával, add hozzá a rizst ({rice}) és kétszeres mennyiségű vizet. Főzd fedő alatt.'], [2, 5, 'Keverd bele a zöldborsót ({peas}), és főzd készre. A sajtot ({cheese}) tálaláskor szórd rá.']]] },
+  tunapasta: { frz: 1, side: 'pasta', cut: { onion: 'apróra' }, chains: [[[5, 0, 'Pirítsd meg a hagymát az olajon ({oil}).'], [2, 10, 'Öntsd rá a paradicsomot ({passata}), és főzd kis lángon.'], [3, 0, 'Keverd bele a lecsepegtetett tonhalat ({tuna}) és a kukoricát ({corn}).']]] },
+  lecso: { cut: { chicken: 'kockára', pepper: 'csíkokra', tomato: 'kockára', onion: 'apróra' }, chains: [[[10, 0, 'Pirítsd meg az olajon ({oil}) a hagymát és a csirkét.'], [3, 15, 'Add hozzá a paprikát és a paradicsomot, és párold.'], [5, 0, 'Keverd bele a felvert tojást ({egg}), amíg teljesen megszilárdul.']]] },
+  chickbread: { frz: 1, cut: { chicken: 'szeletekre' }, chains: [[[10, 0, 'Süsd át a szendvicshez való csirkeszeleteket az olajon ({oil}), oldalanként 4–5 percig.']]] },
+  chicksnack: { frz: 1, cut: { chicken: 'kockára' }, chains: [[[9, 0, 'Süsd át a nasihoz való csirkefalatokat az olajon ({oil}).']]] }
+};
+RECIPES.forEach(r => Object.assign(r, COOK[r.id]));
+const SIDES = {
+  rice: ['rizs', 4, 18, 'Tedd fel főni az összes rizst ({x}) kétszeres mennyiségű sós vízben, fedő alatt.'],
+  pasta: ['tészta', 5, 15, 'Tedd fel a tésztavizet, és főzd ki az összes tésztát ({x}). Egy perccel hamarabb vedd ki, mint amit a csomag ír.'],
+  potato: ['krumpli', 4, 25, 'Tedd fel főni a megpucolt, feldarabolt krumplit ({x}) sós vízben.']
+};
+const show = (id, g) => { const u = ING[id].piece; return u ? `${Math.round(g / u)} db` : g >= 1000 ? `${(g / 1000).toLocaleString('hu-HU', { maximumFractionDigits: 1 })} kg` : `${Math.round(g)} g`; };
+
+/* Egy főzőnap: közös előkészítés, majd időzítés egy szakácsra. Mindig azt kezdjük, amiből a legtöbb van hátra. */
+export function cookPlan(menu, bi) {
+  const b = menu.blocks[bi], n = b.days * menu.people, day = dayOf(b, menu.target);
+  const dishes = Object.values(day.filter(x => x.r.chains).reduce((o, x) => { const d = o[x.r.id] ??= { r: x.r, n: 0, ing: {} }; d.n += n; for (const [i, g] of Object.entries(x.ing)) d.ing[i] = (d.ing[i] || 0) + g * n; return o; }, {}));
+  // 1. darabolás alapanyagonként, a nyers hús a végén
+  const cuts = {};
+  dishes.forEach(d => Object.entries(d.r.cut || {}).forEach(([i, how]) => (cuts[i] ??= []).push({ how, g: d.ing[i], name: d.r.name })));
+  const raw = i => ING[i].sec === 1;
+  const prep = Object.entries(cuts).sort((a, z) => raw(a[0]) - raw(z[0])).map(([i, l]) => {
+    const ways = Object.entries(l.reduce((o, x) => { o[x.how] = (o[x.how] || 0) + x.g; return o; }, {}));
+    const total = l.reduce((s, x) => s + x.g, 0);
+    return { id: 'c-' + i, raw: raw(i), min: Math.max(1, Math.round(total / (raw(i) ? 250 : 180))), text: `${ING[i].name}, ${show(i, total)}: ${ways.length > 1 ? ways.map(([h, g]) => `${show(i, g)} ${h}`).join(', ') : ways[0][0]}.`, split: l.length > 1 ? l.map(x => `${x.name}: ${show(i, x.g)}`).join(', ') : '' };
+  });
+  // 2. főzés
+  const slow = Math.min(1.6, Math.max(1, 0.7 + n * 0.06)), fill = (t, ing) => t.replace(/\{(\w+)\}/g, (_, i) => show(i, ing[i] || 0));
+  const chains = dishes.flatMap(d => d.r.chains.map((c, k) => ({ key: `${d.r.id}${k}`, dish: d.r.name, steps: c.map(([a, w, t, at]) => ({ a: Math.round(a * slow), w, at, t: fill(t, d.ing) })) })));
+  for (const [k, [name, a, w, t]] of Object.entries(SIDES)) {
+    const l = dishes.filter(d => d.r.side === k), x = l.reduce((s, d) => s + d.ing[k], 0);
+    if (l.length) chains.push({ key: k, dish: `Köret: ${name}`, steps: [{ a, w, t: t.replace('{x}', show(k, x)) + (x > 800 ? ' Ehhez nagy fazék kell, vagy főzd két részletben.' : '') + (l.length > 1 ? ` Ebből ${l.map(d => `${show(k, d.ing[k])} megy ide: ${d.r.name}`).join(', ')}.` : '') }] });
+  }
+  chains.forEach(c => Object.assign(c, { i: 0, ready: 0, hob: !c.steps[0].at }));
+  const left = c => c.steps.slice(c.i).reduce((s, x) => s + x.a + x.w, 0), cook = [];
+  let t = 0;
+  while (chains.some(c => c.i < c.steps.length)) {
+    const busy = chains.filter(c => c.hob && c.i > 0 && (c.i < c.steps.length || c.ready > t)).length;
+    const can = chains.filter(c => c.i < c.steps.length && c.ready <= t && (c.i > 0 || !c.hob || busy < 3)).sort((a, z) => (z.i > 0) - (a.i > 0) || left(z) - left(a))[0];
+    if (!can) { t = Math.min(...chains.filter(c => c.ready > t).map(c => c.ready)); continue; }
+    const s = can.steps[can.i]; cook.push({ id: `s-${can.key}-${can.i}`, at: t, end: t + s.a, wait: s.w, dish: can.dish, text: s.t });
+    t += s.a; can.i++; can.ready = t + s.w;
+  }
+  const prepMin = Math.ceil(prep.reduce((s, x) => s + x.min, 0) / 5) * 5, cookMin = Math.max(0, ...chains.map(c => c.ready));
+  return { n, day, dishes, prep, cook, prepMin, cookMin, total: Math.ceil((prepMin + cookMin + 10) / 5) * 5, oven: chains.some(c => c.steps[0].at === 'sütő'), hobs: Math.min(3, chains.filter(c => c.hob).length), fridge: Math.min(3, b.days) * menu.people, freeze: Math.max(0, b.days - 3) * menu.people };
+}
 export const NO = { pork: 'Sertés', fish: 'Hal', dairy: 'Tejtermék', egg: 'Tojás', legume: 'Hüvelyes' };
 export const SLOTS = [['b', 'Reggeli', 0.25, 'b'], ['l', 'Ebéd', 0.33, 'm'], ['d', 'Vacsora', 0.30, 'm'], ['s', 'Nasi', 0.12, 's']];
 export const recipe = id => RECIPES.find(r => r.id === id);
@@ -81,9 +140,10 @@ export function portion(id, kcal) {
   }
   return { r, ing, ...macros(ing) };
 }
-export const splitDays = n => n <= 4 ? [n] : [Math.ceil(n / 2), Math.floor(n / 2)];
+export const splitDays = (n, cook = 2) => n <= 4 || cook === 1 ? [n] : [Math.ceil(n / 2), Math.floor(n / 2)];
 export const dayOf = (block, target) => SLOTS.map(([s, name, share]) => ({ s, name, ...portion(block[s], target.kcal * share) }));
-export const allowed = (type, no) => RECIPES.filter(r => r.slot === type && !Object.keys(r.ing).some(i => no.includes(ING[i].tag)));
+// 3 napnál hosszabb adaghoz csak fagyasztható főétel jó
+export const allowed = (type, no, days = 1) => RECIPES.filter(r => r.slot === type && (type !== 'm' || days <= 3 || r.frz) && !Object.keys(r.ing).some(i => no.includes(ING[i].tag)));
 
 /* Bevásárlás: mennyi kell, melyik kiszerelésből, mennyiért */
 function buy(id, need, prices) {
@@ -105,26 +165,30 @@ export function shopping(menu, prices = {}) {
 }
 
 /* Menü: sok véletlen összeállításból olyat választunk, ami hozza a fehérjét és olcsó */
-export function makeMenu({ days, people, no }, target, rnd = Math.random) {
-  const pool = { b: allowed('b', no), m: allowed('m', no), s: allowed('s', no) };
-  if (!pool.b.length || pool.m.length < 2 || !pool.s.length) return null;
-  const any = a => a[Math.floor(rnd() * a.length)], parts = splitDays(days);
+export function makeMenu({ days, people, no, cook = 1 }, target, rnd = Math.random) {
+  const parts = splitDays(days, cook), pool = { b: allowed('b', no), s: allowed('s', no) }, mainPool = parts.map(d => allowed('m', no, d));
+  if (!pool.b.length || !pool.s.length || mainPool.some(p => p.length < 2)) return null;
+  const any = a => a[Math.floor(rnd() * a.length)];
   const list = Array.from({ length: 160 }, () => {
-    const mains = [...pool.m].sort(() => rnd() - 0.5), seen = {};
+    // Egész hétre egyféle reggeli és nasi, főzőnaponként két főétel: kevesebb munka és kevesebb alapanyag
+    const b = any(pool.b).id, s = any(pool.s).id, used = [];
     const blocks = parts.map((n, i) => {
-      const pickOne = k => { let r = any(pool[k]); if (i && pool[k].length > 1) while (r.id === seen[k]) r = any(pool[k]); seen[k] = r.id; return r.id; };
-      return { days: n, b: pickOne('b'), l: mains[(i * 2) % mains.length].id, d: mains[(i * 2 + 1) % mains.length].id, s: pickOne('s') };
+      const fresh = mainPool[i].filter(r => !used.includes(r.id)), l = any(fresh.length > 1 ? fresh : mainPool[i]);
+      const d = any((fresh.length > 1 ? fresh : mainPool[i]).filter(r => r !== l)); used.push(l.id, d.id);
+      return { days: n, b, l: l.id, d: d.id, s };
     });
-    const menu = { days, people, no, target, blocks };
+    const menu = { days, people, no, cook: parts.length, target, blocks };
     const short = blocks.reduce((s, b) => { const t = dayOf(b, target).reduce((a, m) => ({ k: a.k + m.k, p: a.p + m.p }), { k: 0, p: 0 }); return s + Math.max(0, target.protein - t.p) * 4 + Math.max(0, Math.abs(t.k - target.kcal) - target.kcal * 0.04) * 0.12; }, 0);
-    return { menu, score: short * people + shopping(menu).total };
+    const shop = shopping(menu), work = blocks.reduce((s, _, i) => s + cookPlan(menu, i).total, 0);
+    return { menu, score: short * people + shop.total + shop.items.length * 2 + work * 0.3 };
   }).sort((a, b) => a.score - b.score);
   // A legjobbak közül véletlenül, hogy hétről hétre változzon
-  return { ...list[Math.floor(rnd() * 12)].menu, ticks: [] };
+  return { ...list[Math.floor(rnd() * 12)].menu, ticks: [], done: [] };
 }
 export function validMenu(m) {
   try {
-    return m && [3, 5, 7].includes(m.days) && [1, 2, 3, 4].includes(m.people) && m.target.kcal > 800 && m.target.kcal < 8000 && m.target.protein > 0 && m.blocks.length === splitDays(m.days).length
-      && m.blocks.every((b, i) => b.days === splitDays(m.days)[i] && SLOTS.every(([s, , , t]) => recipe(b[s])?.slot === t)) && Array.isArray(m.no) && Array.isArray(m.ticks);
+    return m && [3, 5, 7].includes(m.days) && [1, 2, 3, 4].includes(m.people) && m.target.kcal > 800 && m.target.kcal < 8000 && m.target.protein > 0 && [1, 2].includes(m.blocks.length)
+      && (m.cook === undefined || [1, 2].includes(m.cook)) && (m.done === undefined || Array.isArray(m.done)) && m.blocks.length === splitDays(m.days, m.blocks.length).length
+      && m.blocks.every((b, i) => b.days === splitDays(m.days, m.blocks.length)[i] && SLOTS.every(([s, , , t]) => recipe(b[s])?.slot === t)) && Array.isArray(m.no) && Array.isArray(m.ticks);
   } catch { return false; }
 }
