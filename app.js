@@ -7,11 +7,12 @@ import { TIPS } from './tips.js';
 import { awake, isAwake, beepIn, cancelBeep } from './rest.js';
 import { MOVES, warmFor, stretchFor, cardioFor } from './mobility.js';
 import * as M from './menu.js';
+import { BASICS } from './cook.js';
 import { figure } from './figures.js';
 import { analyzePhoto, listModels, shrink, searchProducts, byBarcode } from './api.js';
 
 const KEY = 'edzesnaplo-v1', KEY_AI = 'edzesnaplo-gemini';
-const fresh = () => ({ profile: null, swaps: {}, off: {}, custom: null, prev: null, split: null, menu: null, prices: {}, adj: { kcal: 0, at: 0 }, sound: true, meals: [], own: [], weights: [], history: [], active: null });
+const fresh = () => ({ profile: null, swaps: {}, off: {}, custom: null, prev: null, split: null, menu: null, kitchen: { ...M.KITCHEN }, prices: {}, adj: { kcal: 0, at: 0 }, sound: true, meals: [], own: [], weights: [], history: [], active: null });
 let S = load();
 let ai = JSON.parse(localStorage.getItem(KEY_AI) || 'null') || { key: '', model: 'gemini-3.5-flash-lite' };
 const ui = { tab: history.state?.tab ?? 'today', step: null, mview: 'menu', day: null, date: L.dayKey(), q: '', results: null, draft: null, meal: null, busy: '', err: '', photo: null, models: null, paste: false };
@@ -312,25 +313,40 @@ function mShop(m, shop) {
 }
 const ingList = (ing, q = 1) => `<ul class="list">${Object.entries(ing).map(([i, g]) => `<li><span>${M.ING[i].name}</span><span>${amount(i, g * q)}</span></li>`).join('')}</ul>`;
 const stepList = r => `<ol class="steps">${r.steps.map(x => `<li>${x}</li>`).join('')}</ol>`;
-const clock = m => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
+/* Egy recept 1 adagra: a főzési láncból épül, hogy ugyanazt írja, mint a főzési terv */
+function recipeSteps(x) {
+  if (x.r.steps) return stepList(x.r);
+  const p = M.schedule([{ r: x.r, n: 1, ing: x.ing }], 1, S.kitchen);
+  return `<ol class="steps">${[...p.prep, ...p.cook].map(q => `<li><b>${q.text}</b>${q.how.map(h => `<p>${h}</p>`).join('')}${q.wait ? `<p class="muted">Utána kb. ${q.wait} perc, amíg elkészül.</p>` : ''}</li>`).join('')}${x.r.serve ? `<li><b>Tálalás</b><p>${x.r.serve}</p></li>` : ''}</ol>`;
+}
+function kitchenForm() {
+  const sel = (k, l, o) => `<label>${l}<select data-kitchen="${k}">${o.map(([v, t]) => `<option value="${v}" ${S.kitchen[k] === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`;
+  return `<details class="card"><summary>A konyhád</summary>${sel('hobs', 'Hány főzőlapot használnál egyszerre?', [[1, '1'], [2, '2, kezdőknek ez a kényelmes'], [3, '3'], [4, '4']])}${sel('basket', 'Air fryer', [[600, 'Kisebb, kb. 3–5 literes'], [1000, 'Nagyobb, 6 literes vagy kétkosaras'], [0, 'Nincs']])}
+    <p class="muted">Ebből számolom, mi mehet egyszerre. A kisebb csirkeadag az air fryerbe kerül, a nagy a sütőbe, mert tepsin egyszerre megsül. Ha módosítod, a főzési pipák törlődnek.</p></details>`;
+}
 function mCook(m) {
   const done = m.done || [];
-  const step = (i, id, head, text, sub = '') => { const k = `${i}:${id}`, on = done.includes(k); return `<li><button data-act="mdone" data-k="${k}" aria-pressed="${on}"><i>✓</i><span>${head ? `<small>${head}</small>` : ''}<span class="do">${text}</span>${sub ? `<small>${sub}</small>` : ''}</span></button></li>`; };
+  const step = (i, id, head, text, how = [], sub = '') => { const k = `${i}:${id}`, on = done.includes(k); return `<li><button data-act="mdone" data-k="${k}" aria-pressed="${on}"><i>✓</i><span>${head ? `<small>${head}</small>` : ''}<span class="do">${text}</span>${how.map(h => `<span class="how">${h}</span>`).join('')}${sub ? `<small>${sub}</small>` : ''}</span></button></li>`; };
   return `${m.blocks.map((b, i) => {
-    const p = M.cookPlan(m, i), first = i ? m.blocks[0].days + 1 : 1;
+    const p = M.cookPlan(m, i, S.kitchen), first = i ? m.blocks[0].days + 1 : 1, t0 = +m.t0?.[i] || 0;
+    const clock = min => t0 ? new Date(t0 + min * 6e4).toLocaleTimeString('hu-HU', { hour: 'numeric', minute: '2-digit' }) : `${Math.floor(min / 60)}:${String(min % 60).padStart(2, '0')}`;
     const daily = p.day.filter(x => !x.r.chains), mains = p.dishes.filter(d => d.r.slot === 'm');
-    const kit = ['Vágódeszka külön a nyers húsnak', `${p.hobs} főzőlap, ${p.hobs} edény`, ...(p.oven ? ['Sütő: kapcsold be most 200 fokra'] : []), `${mains.reduce((s, d) => s + d.n, 0)} ételes doboz`];
+    const kit = ['Vágódeszka, külön a nyers húsnak, éles kés, hámozó, reszelő, konyhamérleg, szűrő', ...(p.pots ? [`${p.pots} lábos vagy fazék fedővel. Egyszerre ${p.hobs} főzőlap kell.`] : []), ...(p.fryer ? ['Air fryer'] : []), ...(p.oven ? ['Sütő, 2 tepsi, sütőpapír, edényfogó kesztyű'] : []), `${mains.reduce((s, d) => s + d.n, 0)} ételes doboz`, 'Húshőmérő, ha van'];
     return `<section class="card"><h2>${m.blocks.length > 1 ? `${i + 1}. főzőnap: ${first}. nap` : 'Főzőnap: 1. nap'}</h2>
       <p>${p.dishes.map(d => `${d.r.name} (${d.n} adag)`).join(', ')}.</p>
-      <p class="muted">Összesen kb. ${p.total} perc, közös előkészítéssel. Az idő becslés, az első alkalom tovább tarthat.</p>
+      <p class="muted">Összesen kb. ${p.total} perc. Az idő becslés, első alkalommal számolj legalább fél órával többel.</p>
       <h3>Készítsd ki</h3><ul class="plain">${kit.map(x => `<li>${x}</li>`).join('')}</ul>
-      <h3>1. Előkészítés, kb. ${p.prepMin} perc</h3><p class="muted">Mindent egyszerre darabolj fel, a nyers húst utoljára. Utána moss kezet, és mosd el a kést meg a deszkát.</p>
-      <ul class="shop todo">${p.prep.map(x => step(i, x.id, '', x.text, x.split)).join('')}</ul>
-      <h3>2. Főzés, kb. ${p.cookMin} perc</h3><p class="muted">Indíts órát, amikor az első étel a tűzre kerül.</p>
-      <ul class="shop todo">${p.cook.map(x => step(i, x.id, `${clock(x.at)} · ${x.dish}`, x.text, x.wait ? `Utána magától készül ${clock(x.end + x.wait)}-ig.` : '')).join('')}</ul>
-      <h3>3. Dobozolás, kb. 10 perc</h3><ul class="shop todo">${p.dishes.map(d => { const times = d.n / p.n, fr = p.fridge * times, fz = p.freeze * times; return step(i, 'b-' + d.r.id, '', `${d.r.name}: oszd el ${d.n} egyforma adagra${d.r.side ? ', a körettel együtt' : ''}.`, fz ? `${fr} adag a hűtőbe, ${fz} adag a fagyasztóba` : `${fr} adag a hűtőbe`); }).join('')}</ul>
-      ${daily.length ? `<h3>Naponta frissen</h3><ul class="plain">${daily.map(x => `<li>${x.r.name}: ${x.r.min} perc${x.r.keep ? `. ${x.r.keep}` : ''}</li>`).join('')}</ul>` : ''}</section>`;
+      <h3>1. Előkészítés, kb. ${p.prepMin} perc</h3><p class="muted">Mindent darabolj fel, mielőtt főzni kezdesz, a nyers húst utoljára. Utána moss kezet, és mosd el a kést meg a deszkát.</p>
+      <ul class="shop todo">${p.prep.map(x => step(i, x.id, '', x.text, x.how, x.split)).join('')}</ul>
+      <h3>2. Főzés, kb. ${p.cookMin} perc</h3><p class="muted">Sorban haladj. Ha csúszol, nem baj: a sorrend a fontos, és az, hogy miről látszik, hogy kész.</p>
+      <button class="btn ${t0 ? 'ghost' : ''} wide" data-act="mstart" data-i="${i}">${t0 ? `Kezdés: ${clock(0)}. Óra törlése` : 'Most kezdem a főzést'}</button>
+      ${t0 ? '' : '<p class="muted">Ha megnyomod, a lépéseknél valódi óraidő látszik.</p>'}
+      <ul class="shop todo">${p.cook.map(x => step(i, x.id, `${clock(x.at)} · ${x.place} · ${x.dish}`, x.text, x.how, x.wait ? `Ezután kb. ${x.wait} percig készül, ${clock(x.end + x.wait)}-ig. Közben jöhet a következő lépés.` : '')).join('')}</ul>
+      <h3>3. Dobozolás, kb. 10 perc</h3><ul class="shop todo">${p.dishes.map(d => { const times = d.n / p.n, fr = p.fridge * times, fz = p.freeze * times; return step(i, 'b-' + d.r.id, '', `${d.r.name}: oszd el ${d.n} egyforma adagra${d.r.side ? ', a körettel együtt' : ''}.`, d.r.serve ? [`Evéskor: ${d.r.serve}`] : [], fz ? `${fr} adag a hűtőbe, ${fz} adag a fagyasztóba` : `${fr} adag a hűtőbe`); }).join('')}</ul>
+      ${daily.length ? `<h3>Naponta frissen</h3>${daily.map(x => `<details><summary>${x.r.name}, ${x.r.min} perc</summary><p class="muted">1 adag: ${Object.entries(x.ing).map(([k, g]) => `${M.ING[k].name.toLowerCase()} ${amount(k, g)}`).join(', ')}</p>${stepList(x.r)}${x.r.keep ? `<p class="muted">${x.r.keep}</p>` : ''}</details>`).join('')}` : ''}</section>`;
   }).join('')}
+  ${kitchenForm()}
+  <details class="card"><summary>Alapok kezdőknek</summary>${BASICS.map(([h, t]) => `<h3>${h}</h3><p>${t}</p>`).join('')}</details>
   <section class="card"><h2>Tárolás</h2><ul class="plain"><li>A kész ételt 2 órán belül tedd lapos dobozokban a hűtőbe. A rizst ennél is hamarabb hűtsd le.</li><li>Hűtőben 3 napig tartsd. A többit fagyaszd le aznap, amikor főzted, és előző este vedd át a hűtőbe.</li><li>Melegítéskor legyen végig forró, és egy adagot csak egyszer melegíts újra.</li>${m.blocks.length > 1 ? '<li>A második főzőnap húsát fagyaszd le, vagy vedd meg frissen aznap.</li>' : ''}</ul></section>`;
 }
 function menuText() {
@@ -663,12 +679,13 @@ const actions = {
   mview: d => { ui.mview = d.v; render(false); },
   mtick: d => { const t = S.menu.ticks; S.menu.ticks = t.includes(d.id) ? t.filter(x => x !== d.id) : [...t, d.id]; save(); render(); $(`[data-act=mtick][data-id=${d.id}]`)?.focus({ preventScroll: true }); },
   mdone: d => { const t = S.menu.done || []; S.menu.done = t.includes(d.k) ? t.filter(x => x !== d.k) : [...t, d.k]; save(); render(); $(`[data-k="${d.k}"]`)?.focus({ preventScroll: true }); },
+  mstart: d => { const t = S.menu.t0 ??= {}; if (t[d.i]) delete t[d.i]; else t[d.i] = Date.now(); save(); render(); $(`[data-act=mstart][data-i="${d.i}"]`).focus({ preventScroll: true }); },
   mretarget: () => { const t = goal(); S.menu.target = { kcal: t.kcal, protein: t.protein }; save(); render(); toast('Az adagok átszámolva. Nézd át újra a bevásárlólistát.'); },
   mprices: () => { S.prices = {}; save(); render(); toast('Visszaálltak az eredeti árak.'); },
   mrecipe: d => {
     const b = S.menu.blocks[+d.i], x = M.dayOf(b, S.menu.target).find(m => m.s === d.s);
     $('#dlg').innerHTML = `<div class="row"><h2>${x.r.name}</h2><button class="icon" data-act="closedlg" aria-label="Bezárás">×</button></div>
-      <p class="muted">1 adag: ${r0(x.k)} kcal, fehérje ${r0(x.p)} g, szénhidrát ${r0(x.c)} g, zsír ${r0(x.f)} g. ${x.r.min} perc.</p><h3>1 adaghoz, nyersen mérve</h3>${ingList(x.ing)}<h3>Elkészítés</h3>${stepList(x.r)}${x.r.keep ? `<p class="muted">${x.r.keep}</p>` : ''}`;
+      <p class="muted">1 adag: ${r0(x.k)} kcal, fehérje ${r0(x.p)} g, szénhidrát ${r0(x.c)} g, zsír ${r0(x.f)} g. ${x.r.min} perc.</p><h3>1 adaghoz, nyersen mérve</h3>${ingList(x.ing)}<h3>Elkészítés</h3>${recipeSteps(x)}${x.r.keep ? `<p class="muted">${x.r.keep}</p>` : ''}`;
     $('#dlg').showModal(); $('#dlg').scrollTop = 0;
   },
   mswap: d => {
@@ -678,7 +695,7 @@ const actions = {
       ${list.length ? `<ul class="meals">${list.map(r => { const x = M.portion(r.id, m.target.kcal * share); return `<li><b>${r.name}</b><span class="muted">${r0(x.k)} kcal, ${r0(x.p)} g fehérje, ${r.min} perc</span><button class="btn ghost wide" data-act="mpick" data-i="${d.i}" data-s="${d.s}" data-id="${r.id}" aria-label="${r.name} választása">Ezt választom</button></li>`; }).join('')}</ul>` : '<p>Nincs több recept, ami illik a kihagyott ételekhez.</p>'}`;
     $('#dlg').showModal(); $('#dlg').scrollTop = 0;
   },
-  mpick: d => { S.menu.blocks[+d.i][d.s] = d.id; S.menu.done = []; save(); $('#dlg').close(); render(); toast('Kicserélve, a bevásárlólista is frissült.'); },
+  mpick: d => { S.menu.blocks[+d.i][d.s] = d.id; S.menu.done = []; S.menu.t0 = {}; save(); $('#dlg').close(); render(); toast('Kicserélve, a bevásárlólista is frissült.'); },
   mate: d => {
     const x = M.dayOf(S.menu.blocks[+d.i], S.menu.target).find(m => m.s === d.s), g = Object.values(x.ing).reduce((a, b) => a + b, 0), q = 100 / g;
     S.meals.push({ id: crypto.randomUUID?.() ?? String(Math.random()), date: L.dayKey(), meal: x.name, name: x.r.name, k: x.k * q, p: x.p * q, c: x.c * q, f: x.f * q, g, src: 'menü' });
@@ -859,6 +876,7 @@ document.addEventListener('change', async e => {
     const x = M.ING[t.dataset.price]; if (v === (x.loose ?? x.packs[0][1])) delete S.prices[t.dataset.price]; else S.prices[t.dataset.price] = v;
     save(); render(); const box = $('[data-price]')?.closest('details'); if (box) box.open = true;
   }
+  if (t.dataset.kitchen) { S.kitchen[t.dataset.kitchen] = +t.value; S.menu.done = []; save(); render(); const el = $(`[data-kitchen=${t.dataset.kitchen}]`); el.closest('details').open = true; el.focus({ preventScroll: true }); toast('A főzési terv átszámolva.'); }
   if (t.dataset.weekly !== undefined) { S.custom.weekly = +t.value; save(); toast('Heti cél elmentve.'); }
   if (t.dataset.bdays !== undefined) { build.split = L.distribute(build.areas, +t.value, S.profile.minutes); rebuild('[data-bdays]'); }
   if (t.dataset.import !== undefined && t.files[0]) {
@@ -867,6 +885,7 @@ document.addEventListener('change', async e => {
       if (!d.profile || !['meals', 'weights', 'history', 'own'].every(k => Array.isArray(d[k]))) throw 0;
       if (confirm('A mentés felülírja a mostani naplót. Folytatod?')) { S = { ...fresh(), ...d };
         if (!M.validMenu(S.menu)) S.menu = null;
+        S.kitchen = { hobs: [1, 2, 3, 4].includes(S.kitchen?.hobs) ? S.kitchen.hobs : M.KITCHEN.hobs, basket: [0, 600, 1000].includes(S.kitchen?.basket) ? S.kitchen.basket : M.KITCHEN.basket };
         S.prices = Object.fromEntries(Object.entries(S.prices || {}).filter(([k, v]) => Object.hasOwn(M.ING, k) && v > 0 && v < 1000));
         const c = S.custom;
         try { S.custom = S.custom && S.prev ? decodePlan(encodePlan(S.custom.name, S.custom.days)) : null; } catch { S.custom = null; }

@@ -218,5 +218,10 @@ nav [aria-current] { color: var(--act); font-weight: 600; border-color: var(--ac
 .todo button { align-items: flex-start; padding: 10px 0; }
 .todo .do { display: block; }
 .todo small { display: block; }
+.todo .do { font-weight: 600; }
+.todo .how { display: block; font-size: 15px; margin-top: 5px; padding-left: 14px; position: relative; }
+.todo .how::before { content: '•' / ''; position: absolute; left: 0; color: var(--act); }
+.todo [aria-pressed=true] .how { display: none; }
+.steps li p { font-size: 15px; }
 .todo [aria-pressed=true] .do { text-decoration: line-through; color: var(--mut); }
 @media (max-width: 359px) { .shop button { gap: 8px; } .shop img { width: 48px; height: 48px; } }
