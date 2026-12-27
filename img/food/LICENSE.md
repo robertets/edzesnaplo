@@ -15,7 +15,6 @@ A csomagolásokon látható márkanevek és arculatok a jogosultjaik tulajdona. 
 | cheese.webp | [Kaschkawal Kashkaval кашкавал Balkankäse Sofia IMG 7649.JPG](https://commons.wikimedia.org/wiki/File:Kaschkawal_Kashkaval_%D0%BA%D0%B0%D1%88%D0%BA%D0%B0%D0%B2%D0%B0%D0%BB_Balkank%C3%A4se_Sofia_IMG_7649.JPG) | Apostoloff | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
 | chicken.webp | [Raw chicken slices.jpg](https://commons.wikimedia.org/wiki/File:Raw_chicken_slices.jpg) | kakyusei | [CC0](http://creativecommons.org/publicdomain/zero/1.0/deed.en) |
 | corn.webp | [Maïs en conserve](https://world.openfoodfacts.org/product/4056489499688) | Open Food Facts közreműködői | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
-| cream.webp | [Smantana 12 / Smantana 12](https://world.openfoodfacts.org/product/4056489682950) | Open Food Facts közreműködői | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
 | cucumber.webp | [ARS cucumber.jpg](https://commons.wikimedia.org/wiki/File:ARS_cucumber.jpg) | Stephen Ausmus, USDA ARS | Public domain |
 | egg.webp | [Eierdoosmet10eierengevuld2010.jpg](https://commons.wikimedia.org/wiki/File:Eierdoosmet10eierengevuld2010.jpg) | Ischa1 | Public domain |
 | fish.webp | [ / cod fillet](https://world.openfoodfacts.org/product/08794213) | Open Food Facts közreműködői | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
@@ -32,6 +31,6 @@ A csomagolásokon látható márkanevek és arculatok a jogosultjaik tulajdona. 
 | potato.webp | [Patates.jpg](https://commons.wikimedia.org/wiki/File:Patates.jpg) | Scott Bauer, USDA ARS | Public domain |
 | quark.webp | [Творог.jpg](https://commons.wikimedia.org/wiki/File:%D0%A2%D0%B2%D0%BE%D1%80%D0%BE%D0%B3.jpg) | Loyna | [CC BY-SA 2.5](https://creativecommons.org/licenses/by-sa/2.5) |
 | rice.webp | [Orez Cu Bob Lung / Orez Cu Bob Lung](https://world.openfoodfacts.org/product/4056489294030) | Open Food Facts közreműködői | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
+| skyr.webp | [Skyr natur](https://world.openfoodfacts.org/product/4056489064046) | Open Food Facts közreműködői | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
 | tomato.webp | [Tomato je.jpg](https://commons.wikimedia.org/wiki/File:Tomato_je.jpg) | Softeis | [CC BY-SA 3.0](http://creativecommons.org/licenses/by-sa/3.0/) |
 | tuna.webp | [Ton Suc Propriu Bucăți / Thunfisch im eigenen Saft](https://world.openfoodfacts.org/product/4056489254683) | Open Food Facts közreműködői | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
-| yogurt.webp | [ / Iaurt Natur Pilos](https://world.openfoodfacts.org/product/4056489683759) | Open Food Facts közreműködői | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
