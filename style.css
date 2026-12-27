@@ -139,6 +139,14 @@ dt { color: var(--mut); } dd { margin: 0; }
 .badges { list-style: none; margin: 0; padding: 0; }
 .badges li { display: flex; align-items: center; gap: 12px; padding: 8px 0; }
 .badges div { flex: 1; }
+/* Futó edzés: lépésenként nyíló kártyák */
+.step { padding-block: 6px; scroll-margin-top: 8px; }
+.step h2 { margin: 0; }
+.step h2 button { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; padding: 0; text-align: left; font-weight: 600; }
+.step h2 span + span { flex: none; color: var(--mut); font-size: 15px; font-variant-numeric: tabular-nums; }
+.step h2 span + span::after { content: ''; display: inline-block; width: 7px; height: 7px; margin: 0 3px 3px 12px; border: solid; border-width: 0 2px 2px 0; rotate: 45deg; }
+.step [aria-expanded=true] span + span::after { rotate: 225deg; margin-bottom: -1px; }
+.step h2 .full-n { color: var(--act); }
 /* Bemelegítés, nyújtás, tervkészítő */
 .moves p { margin: 4px 0 0; }
 .moves .noimg { grid-template-columns: 1fr; }
@@ -183,6 +191,8 @@ nav [aria-current] { color: var(--act); font-weight: 600; border-color: var(--ac
 #rest b { font: 600 24px var(--num); margin-left: 8px; font-variant-numeric: tabular-nums; }
 #toast { position: fixed; left: 50%; translate: -50%; bottom: calc(130px + env(safe-area-inset-bottom)); width: max-content; max-width: calc(100% - 32px); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 8px; opacity: 0; pointer-events: none; transition: opacity .15s; }
 #toast.on { opacity: 1; }
+#toast button { color: inherit; font-weight: 600; text-decoration: underline; margin-left: 14px; padding: 0 4px; }
+#toast.on button { pointer-events: auto; }
 @media (prefers-reduced-motion: reduce) { #toast { transition: none; } }
 .moves .check { width: 56px; }
 .moves .check[aria-pressed=true] { background: var(--act); color: var(--on); box-shadow: none; }

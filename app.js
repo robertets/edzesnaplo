@@ -14,7 +14,7 @@ const KEY = 'edzesnaplo-v1', KEY_AI = 'edzesnaplo-gemini';
 const fresh = () => ({ profile: null, swaps: {}, off: {}, custom: null, prev: null, split: null, menu: null, prices: {}, adj: { kcal: 0, at: 0 }, sound: true, meals: [], own: [], weights: [], history: [], active: null });
 let S = load();
 let ai = JSON.parse(localStorage.getItem(KEY_AI) || 'null') || { key: '', model: 'gemini-3.5-flash-lite' };
-const ui = { tab: 'today', mview: 'menu', day: null, date: L.dayKey(), q: '', results: null, draft: null, meal: null, busy: '', err: '', photo: null, models: null, paste: false };
+const ui = { tab: history.state?.tab ?? 'today', step: null, mview: 'menu', day: null, date: L.dayKey(), q: '', results: null, draft: null, meal: null, busy: '', err: '', photo: null, models: null, paste: false };
 let rest = null;
 
 function load() {
@@ -35,11 +35,17 @@ const fmtDate = k => new Date(k + 'T12:00').toLocaleDateString('hu-HU', { month:
 const MEALS = ['Reggeli', 'Ebéd', 'Vacsora', 'Nasi'];
 const mealNow = () => { const h = new Date().getHours(); return h < 10 ? 'Reggeli' : h >= 11 && h < 15 ? 'Ebéd' : h >= 18 && h < 22 ? 'Vacsora' : 'Nasi'; };
 
-let toastT;
-function toast(msg) {
-  const t = $('#toast'); t.textContent = msg; t.classList.add('on');
-  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 3500);
+let toastT, undo = null;
+function toast(msg, back = null) {
+  const t = $('#toast'); t.textContent = msg; undo = back;
+  if (back) t.insertAdjacentHTML('beforeend', '<button data-act="undo">Visszavonás</button>');
+  t.classList.add('on');
+  // Amíg a Visszavonás gombon van a fókusz, az üzenet nem tűnik el
+  const hide = () => { if (t.contains(document.activeElement)) toastT = setTimeout(hide, 1000); else hideToast(); };
+  clearTimeout(toastT); toastT = setTimeout(hide, back ? 8000 : 3500);
 }
+function hideToast() { undo = null; $('#toast').classList.remove('on'); $('#toast button')?.remove(); }
+function cutOut(list, i) { const [x] = list.splice(i, 1); return () => list.splice(i, 0, x); }
 
 // A forgó csomag első körében elég 2 sorozat, hogy az izmok és az ízületek hozzászokjanak
 const easy = () => !!S.custom?.preset && S.history.filter(h => h.at >= S.custom.since).length < S.custom.days.length;
@@ -65,6 +71,8 @@ function render(keepScroll = true) {
   const tab = setup ? 'settings' : ui.tab;
   $('#main').innerHTML = { today: vToday, food: vFood, menu: vMenu, train: vTrain, progress: vProgress, settings: vSettings }[tab]();
   document.querySelectorAll('#nav button').forEach(b => b.toggleAttribute('aria-current', b.dataset.tab === tab));
+  // A telefon Vissza gombja az előző fülre visz
+  if (!setup && history.state?.tab !== tab) history[history.state?.tab ? 'pushState' : 'replaceState']({ tab }, '');
   if (tab === 'progress') wireChart();
   awake(!!S.active && tab === 'train' && ui.day === null).then(() => {
     if ($('#awake')) $('#awake').textContent = isAwake() ? 'Amíg ez a lap nyitva van, a képernyő nem alszik el.' : 'A telefon most nem engedi ébren tartani a képernyőt. Kapcsold ki az energiatakarékos módot.';
@@ -140,7 +148,7 @@ let incoming = null;
 const planLink = name => `${location.origin}${location.pathname}#terv=${encodePlan(name, plan().map(d => [d.name, d.items.map(i => i.ex.id)]))}`;
 function readLink() {
   const m = location.hash.match(/^#terv=([\w-]+)$/); if (!m) return;
-  history.replaceState(null, '', location.pathname + location.search);
+  history.replaceState(history.state, '', location.pathname + location.search);
   incoming = decodePlan(m[1]);
   if (!incoming) return toast('Ez a tervlink hibás vagy hiányos. Kérd el újra.');
   if (S.profile) showIncoming(); else render(false);
@@ -364,15 +372,35 @@ const dose = m => m.dose || `30 mp${m.side ? ' oldalanként' : ''}`;
 const moveBody = m => `${m.img ? figure(m) : ''}<div><b>${m.name}</b><small>${dose(m)}</small><p>${m.cue}</p></div>`;
 const moveVideo = m => `<a class="link" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent(m.en)}" aria-label="${m.name}, videók a YouTube-on">Videó</a>`;
 const moveInfo = (title, list) => list.length ? `<details class="card"><summary>${title}</summary><ul class="exlist moves">${list.map(m => `<li class="${m.img ? '' : 'noimg'}">${moveBody(m)}<div class="tools">${moveVideo(m)}</div></li>`).join('')}</ul></details>` : '';
+function moveList(kind) {
+  const a = S.active, areas = areasOf(a.ex.map(x => exById(x.id)));
+  return (a[kind] ??= (kind === 'pre' ? warmFor(areas, S.profile) : kind === 'cardio' ? S.custom?.cardio ? cardioFor(S.profile) : [] : stretchFor(areas, S.profile)).map(m => ({ id: m.id, done: false }))).filter(x => moveById(x.id));
+}
+
+/* Edzés közben egyszerre egy lépés van nyitva: bemelegítés, egy gyakorlat, kardió vagy nyújtás */
+const stepDone = k => {
+  const x = S.active.ex.find(e => e.id === k);
+  return x ? x.sets.every(s => s.done) : moveList(k).every(m => m.done) || (k === 'pre' && S.active.ex.some(e => e.sets.some(s => s.done)));
+};
+function nextStep(from) {
+  const ids = S.active.ex.map(x => x.id), at = ids.indexOf(from) + 1;
+  return [...ids.slice(at), ...ids.slice(0, at), 'cardio', 'post'].find(k => !stepDone(k)) ?? '';
+}
+function stepCard(k, title, list, body) {
+  const n = list.filter(x => x.done).length, open = ui.step === k;
+  return `<section class="card step" data-step="${k}"><h2><button data-act="step" data-k="${k}" aria-expanded="${open}"><span>${title}</span><span class="${n === list.length ? 'full-n' : ''}">${n === list.length ? '✓ ' : ''}${n}/${list.length}</span></button></h2>${open ? body() : ''}</section>`;
+}
+function showStep() {
+  const el = $(`[data-step="${ui.step}"]`) ?? $('[data-act=finish]');
+  el.scrollIntoView({ block: el.dataset.step ? 'start' : 'center' }); (el.querySelector('button') ?? el).focus({ preventScroll: true });
+}
+
 function moveCard(kind) {
-  const a = S.active, areas = areasOf(a.ex.map(x => exById(x.id))), warm = kind === 'pre', cardio = kind === 'cardio';
-  const list = (a[kind] ??= (warm ? warmFor(areas, S.profile) : cardio ? S.custom?.cardio ? cardioFor(S.profile) : [] : stretchFor(areas, S.profile)).map(m => ({ id: m.id, done: false }))).filter(x => moveById(x.id));
+  const warm = kind === 'pre', cardio = kind === 'cardio', list = moveList(kind);
   if (!list.length) return '';
-  const n = list.filter(x => x.done).length;
-  return `<details class="card" data-moves="${kind}" ${warm && (n === list.length || a.ex.some(x => x.sets.some(s => s.done))) ? '' : 'open'}><summary>${warm ? 'Bemelegítés' : cardio ? 'Kardió' : 'Nyújtás'}: ${n} / ${list.length}</summary>
-    <p class="muted">${warm ? 'Lassan indulj, a végére legyen meleged.' : cardio ? 'A súlyzós rész után jön, hogy arra maradjon a legtöbb erőd. Ha kevés az időd, tedd át másik napra.' : 'Ha az utolsó sorozat is megvan. Enyhe feszülésig menj, ne rugózz, és ne fájjon. Nem kötelező, de jólesik.'}</p>
+  return stepCard(kind, warm ? 'Bemelegítés' : cardio ? 'Kardió' : 'Nyújtás', list, () => `<p class="muted">${warm ? 'Lassan indulj, a végére legyen meleged.' : cardio ? 'A súlyzós rész után jön, hogy arra maradjon a legtöbb erőd. Ha kevés az időd, tedd át másik napra.' : 'Ha az utolsó sorozat is megvan. Enyhe feszülésig menj, ne rugózz, és ne fájjon. Nem kötelező, de jólesik.'}</p>
     <ul class="exlist moves">${list.map(x => { const m = moveById(x.id), sec = m.sec || (m.dose ? 0 : 30); return `<li class="${m.img ? '' : 'noimg'}">${moveBody(m)}
-      <div class="tools">${sec ? `<button class="link" data-act="timer" data-sec="${sec}" aria-label="${m.name}, időzítő indítása">Időzítő</button>` : ''}${moveVideo(m)}<button class="check" data-act="moved" data-kind="${kind}" data-id="${m.id}" aria-pressed="${x.done}" aria-label="${m.name} kész">✓</button></div></li>`; }).join('')}</ul></details>`;
+      <div class="tools">${sec ? `<button class="link" data-act="timer" data-sec="${sec}" aria-label="${m.name}, időzítő indítása">Időzítő</button>` : ''}${moveVideo(m)}<button class="check" data-act="moved" data-kind="${kind}" data-id="${m.id}" aria-pressed="${x.done}" aria-label="${m.name} kész">✓</button></div></li>`; }).join('')}</ul>`);
 }
 
 /* Saját terv testrészek és napok szerint */
@@ -431,13 +459,14 @@ const okToLose = x => !x.sets.some(s => s.done) || confirm('Ennél a gyakorlatn�
 
 function vWorkout() {
   const a = S.active;
+  if (ui.step === null) ui.step = stepDone('pre') ? nextStep() : 'pre';
   return `<h1>${esc(a.name)}</h1>
   <label class="tick"><input type="checkbox" data-sound ${S.sound ? 'checked' : ''}>Hangjelzés a pihenő végén</label>
   <p class="muted" id="awake">&nbsp;</p>
   ${moveCard('pre')}
   ${a.ex.map((x, i) => {
     const ex = exById(x.id), sc = L.scheme(ex), bw = ex.eq === 'bw';
-    return `<section class="card ex"><h2>${ex.name}</h2>${figure(ex, 'wide')}${facts(ex)}${ex.cue ? `<p>${ex.cue}</p>` : ''}<p class="muted">${x.sets.length} × ${sc.lo}–${sc.hi} ${unit(ex)}${ex.eq === 'db' ? ', súly kézisúlyzónként' : ''}</p>
+    return stepCard(x.id, ex.name, x.sets, () => `${figure(ex, 'wide')}${facts(ex)}${ex.cue ? `<p>${ex.cue}</p>` : ''}<p class="muted">${x.sets.length} × ${sc.lo}–${sc.hi} ${unit(ex)}${ex.eq === 'db' ? ', súly kézisúlyzónként' : ''}</p>
     <p class="hint">${esc(x.note)}</p>
     <div data-warmbox="${i}">${warmBox(i)}</div>
     ${x.sets.map((s, j) => `<div class="set ${s.done ? 'done' : ''} ${bw ? 'bw' : ''}"><span>${j + 1}.</span>
@@ -446,7 +475,7 @@ function vWorkout() {
       <button class="check" data-act="set" data-i="${i}" data-j="${j}" aria-pressed="${!!s.done}" aria-label="${j + 1}. sorozat kész">✓</button></div>`).join('')}
     ${ex.eq === 'bb' ? `<div data-bar="${i}">${barbell(x.sets.find(s => !s.done)?.w ?? x.sets.at(-1).w)}</div>` : ''}
     <button class="link" data-act="addset" data-i="${i}">Még egy sorozat</button>
-    ${exTools(ex, `data-i="${i}"`)}</section>`;
+    ${exTools(ex, `data-i="${i}"`)}`);
   }).join('')}
   ${a.off?.length ? `<section class="card">${removedList(a.off.map((x, i) => ({ ex: exById(x.id), attrs: `data-i="${i}"` })))}</section>` : ''}
   ${moveCard('cardio')}
@@ -476,7 +505,7 @@ function start(day) {
   const d = plan()[day];
   if (!d.items.length) return toast('Ezen a napon nincs gyakorlat. Tegyél vissza legalább egyet.');
   S.active = { day, name: d.name, at: Date.now(), ex: d.items.map(it => liveEx(it.ex)), off: [] };
-  save(); ui.tab = 'train'; ui.day = null; render(false);
+  save(); ui.tab = 'train'; ui.day = null; ui.step = null; render(false);
 }
 function startRest(sec, label = 'Pihenő') {
   rest = { end: Date.now() + sec * 1000, label }; if (S.sound) beepIn(sec); tick();
@@ -586,12 +615,13 @@ function vSettings() {
 const actions = {
   tab: d => { ui.tab = d.tab; ui.day = null; ui.err = ''; render(false); },
   date: d => { const x = new Date(ui.date + 'T12:00'); x.setDate(x.getDate() + +d.d); const k = L.dayKey(x); if (k <= L.dayKey()) ui.date = k; render(); },
-  delmeal: d => { S.meals = S.meals.filter(m => m.id !== d.id); save(); render(); },
-  delown: d => { S.own.splice(+d.i, 1); save(); render(); },
+  undo: () => { const back = undo; hideToast(); back?.(); save(); render(); },
+  delmeal: d => { const i = S.meals.findIndex(m => m.id === d.id), { name } = S.meals[i], back = cutOut(S.meals, i); save(); render(); toast(`${name} törölve.`, back); },
+  delown: d => { const { name } = S.own[+d.i], back = cutOut(S.own, +d.i); save(); render(); toast(`${name} törölve.`, back); },
   paste: () => { ui.paste = !ui.paste; render(); },
   copyprompt: async () => { try { await navigator.clipboard.writeText(L.PROMPT); toast('Utasítás a vágólapon.'); } catch { toast('A másolás nem sikerült. Engedélyezd a vágólapot a böngészőben.'); } },
   pick: d => { const f = shown[d.group][+d.i]; openDraft([{ name: f.name, k: f.k, p: f.p, c: f.c, f: f.f, g: f.g || 100, src: f.src || 'adatbázis' }]); },
-  deldraft: d => { ui.draft.splice(+d.i, 1); if (!ui.draft.length) ui.draft = null; render(); },
+  deldraft: d => { const list = ui.draft, { name } = list[+d.i], back = cutOut(list, +d.i); if (!list.length) ui.draft = null; render(); toast(`${name} törölve.`, () => { back(); ui.draft = list; }); },
   canceldraft: () => { ui.draft = null; render(false); },
   savedraft: () => {
     if (ui.draft.some(f => !(f.g > 0))) return toast('Minden tételhez adj meg 0-nál nagyobb grammot.');
@@ -628,7 +658,8 @@ const actions = {
   },
   pause: (d, el) => el.classList.toggle('paused'),
   timer: d => startRest(+d.sec, 'Idő'),
-  moved: d => { const x = S.active[d.kind].find(m => m.id === d.id); x.done = !x.done; save(); const open = $(`[data-moves=${d.kind}]`).open; render(); const box = $(`[data-moves=${d.kind}]`); box.open = open && !(d.kind === 'pre' && S.active.pre.every(m => m.done)); box.querySelector(`[data-act=moved][data-id=${d.id}]`)?.focus({ preventScroll: true }); },
+  moved: d => { const x = S.active[d.kind].find(m => m.id === d.id); x.done = !x.done; save(); const next = moveList(d.kind).every(m => m.done); if (next) ui.step = nextStep(); render(); if (next) showStep(); else $(`[data-act=moved][data-id="${d.id}"]`)?.focus({ preventScroll: true }); },
+  step: d => { const open = ui.step !== d.k; ui.step = open ? d.k : ''; render(); if (open) showStep(); else $(`[data-act=step][data-k="${d.k}"]`).focus({ preventScroll: true }); },
   mview: d => { ui.mview = d.v; render(false); },
   mtick: d => { const t = S.menu.ticks; S.menu.ticks = t.includes(d.id) ? t.filter(x => x !== d.id) : [...t, d.id]; save(); render(); $(`[data-act=mtick][data-id=${d.id}]`)?.focus({ preventScroll: true }); },
   mdone: d => { const t = S.menu.done || []; S.menu.done = t.includes(d.k) ? t.filter(x => x !== d.k) : [...t, d.k]; save(); render(); $(`[data-k="${d.k}"]`)?.focus({ preventScroll: true }); },
@@ -691,7 +722,7 @@ const actions = {
   choose: d => choose(d),
   closedlg: () => $('#dlg').close(),
   choice: d => {
-    if (pick.live) { if (!okToLose(S.active.ex[pick.i])) return; S.active.ex[pick.i] = liveEx(exById(d.id)); }
+    if (pick.live) { if (!okToLose(S.active.ex[pick.i])) return; S.active.ex[pick.i] = liveEx(exById(d.id)); ui.step = d.id; }
     else S.swaps[pick.key] = d.id;
     save(); $('#dlg').close(); render(); toast(pick.live ? 'Kicserélve erre az edzésre.' : 'Kicserélve a tervben.');
   },
@@ -699,7 +730,7 @@ const actions = {
     if (d.i !== undefined) {
       if (!okToLose(S.active.ex[+d.i])) return;
       const [x] = S.active.ex.splice(+d.i, 1); x.sets.forEach(s => { s.done = false; });
-      (S.active.off ??= []).push(x);
+      (S.active.off ??= []).push(x); ui.step = S.active.ex[+d.i]?.id ?? nextStep();
     } else S.off[d.key] = true;
     save(); render(); toast('Kivéve. A lista alján visszateheted.');
   },
@@ -712,7 +743,9 @@ const actions = {
   set: d => {
     const x = S.active.ex[+d.i], ex = exById(x.id), s = x.sets[+d.j];
     if (!s.done && (!(s.r > 0) || (ex.eq !== 'bw' && !(s.w > 0)))) return toast(ex.eq === 'bw' ? 'Írd be, mennyi ment.' : 'Írd be a súlyt és az ismétlést.');
-    s.done = !s.done; save(); render();
+    s.done = !s.done; save();
+    const next = s.done && stepDone(x.id); if (next) ui.step = nextStep(x.id);
+    render(); if (next) showStep(); else $(`[data-act=set][data-i="${d.i}"][data-j="${d.j}"]`)?.focus({ preventScroll: true });
     if (s.done) startRest(L.scheme(ex).rest);
   },
   warm: d => { const x = S.active.ex[+d.i]; (x.warm ??= [])[+d.j] = !x.warm[+d.j]; save(); $(`[data-warmbox="${d.i}"]`).innerHTML = warmBox(+d.i); $(`[data-act=warm][data-i="${d.i}"][data-j="${d.j}"]`)?.focus({ preventScroll: true }); },
@@ -847,8 +880,13 @@ document.addEventListener('change', async e => {
 });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
 
+history.scrollRestoration = 'manual';
 render(false);
 readLink();
 window.addEventListener('hashchange', readLink);
+window.addEventListener('popstate', e => {
+  if (!e.state?.tab || !S.profile) return;
+  $('#dlg').close(); ui.tab = e.state.tab; ui.day = null; ui.err = ''; render(false);
+});
 navigator.storage?.persist?.();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
